@@ -46,6 +46,20 @@ is missing (the key or sender, or a `SIGNUP_ALERT_TO` with no valid address). Th
 notice shares the Resend quota (free tier: 100 emails a day) with team
 announcements, so a burst of signups can use some of it.
 
+## The thank-you email to the coach
+
+At the same moment, the new coach gets one email from Wes thanking them for
+joining and asking them to reply with any problems or ideas
+(`netlify/admin/welcomeEmail.ts`). Same rules: once per account, off until
+Resend is set up, never for the owner or a deleted account, and never for
+accounts that already existed when it shipped. Settings:
+
+| Variable | Value |
+| --- | --- |
+| `WELCOME_EMAIL_FROM` | optional sender for this email only, e.g. `Wes at GridIronVault <wes@gridiron-vault.com>` (on a domain verified in Resend). Left out, it uses `SIGNUP_ALERT_FROM`, then `HUB_EMAIL_FROM`. |
+| `WELCOME_REPLY_TO` | optional; where replies go. Left out, the support inbox (`support@gridiron-vault.com`). |
+| `WELCOME_EMAIL` | `off` stops it (the owner's notice keeps going). |
+
 ## What this does not do
 
 It does not see accounts that never signed in (an email that was never

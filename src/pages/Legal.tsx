@@ -124,6 +124,11 @@ export function Privacy() {
           and we'll remove it.
         </li>
         <li>
+          <b>Thank-you email:</b> at the same moment we send you one email thanking you for joining and asking you to reply
+          with any problems or ideas. It is sent once per account, uses only your name and email address, and your reply
+          goes to our support inbox.
+        </li>
+        <li>
           <b>Your work:</b> plays, playbooks and Call Sheets you save to your account, and while you're signed in your own drills, starred drills and practice script.
         </li>
         <li>
@@ -163,7 +168,7 @@ export function Privacy() {
           <b>Netlify</b> hosts the site and stores accounts, plays, team information and feedback.
         </li>
         <li>
-          <b>Resend</b> delivers the emails GridIronVault sends itself: the new-account notice to our team and, when a team's
+          <b>Resend</b> delivers the emails GridIronVault sends itself: the new-account notice to our team, the thank-you email to a new coach and, when a team's
           coaches use it, team announcements to families.
         </li>
         <li>

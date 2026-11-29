@@ -42,6 +42,7 @@ import { keepInTrash, restoreItem, setUserPlan, userDetail, userExport } from ".
 import { audit, recentAudit, sha, userRows, usersCsv } from "../admin/admin.js";
 import { activityFeed, placeOf, recordAccess, recordCapture, findTrace, type Origin } from "../admin/activity.js";
 import { notifySignup } from "../admin/signupAlert.js";
+import { sendWelcome } from "../admin/welcomeEmail.js";
 import { frontOfficeRoute } from "../front-office/orgs.js";
 import { hubRoute } from "../front-office/hub.js";
 import { liveRoute } from "../front-office/live.js";
@@ -182,7 +183,8 @@ async function ensureProfile(user: Session, origin?: Origin) {
 
 /**
  * Emails the owner that a coach just joined (netlify/admin/signupAlert.ts), after the trial decision so the email
- * names the plan they got. It never rejects: the profile is already saved, so nothing here may fail the request.
+ * names the plan they got, and sends the coach the personal thank-you note (netlify/admin/welcomeEmail.ts). Both go at
+ * once and each stands on its own. It never rejects: the profile is already saved, so nothing here may fail the request.
  */
 async function announceSignup(user: Session, origin?: Origin) {
   try {
@@ -191,6 +193,7 @@ async function announceSignup(user: Session, origin?: Origin) {
     const [gone] = await db.select({ id: accountLedger.userId }).from(accountLedger).where(eq(accountLedger.userId, user.id));
     if (gone) return;
     const [row] = await db.select({ plan: profiles.plan, trialEndsAt: profiles.trialEndsAt }).from(profiles).where(eq(profiles.id, user.id));
+    const welcoming = sendWelcome({ id: user.id, email: user.email, name: user.name });
     await notifySignup({
       id: user.id,
       email: user.email,
@@ -203,6 +206,7 @@ async function announceSignup(user: Session, origin?: Origin) {
       place: origin ? placeOf(origin) : "",
       at: new Date(),
     });
+    await welcoming;
   } catch (e) {
     console.error("signup alert", e instanceof Error ? e.message : e);
   }

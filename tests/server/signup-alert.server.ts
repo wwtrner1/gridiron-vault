@@ -21,8 +21,9 @@ const { migrate, client } = await import("./fake-db.ts");
 const { signInAs } = await import("./fake-identity.ts");
 const { default: api } = await import("../../netlify/functions/api.ts");
 const { composeSignupAlert, signupAlertTo } = await import("../../netlify/admin/signupAlert.ts");
+const { composeWelcomeEmail, greetingName } = await import("../../netlify/admin/welcomeEmail.ts");
 
-type Sent = { url: string; headers: Record<string, string>; body: { from: string; to: string[]; subject: string; text: string } };
+type Sent = { url: string; headers: Record<string, string>; body: { from: string; to: string[]; subject: string; text: string; html?: string; reply_to?: string } };
 let sent: Sent[] = [];
 /** What the fake Resend does with the next sends: answer, refuse, drop the connection or never answer. */
 let resend: "ok" | "refuse" | "drop" | "hang" = "ok";
@@ -84,11 +85,15 @@ beforeEach(() => {
   process.env.HUB_EMAIL_FROM = "GridIronVault <team@example.com>";
   process.env.SIGNUP_ALERT_TO = WES;
   delete process.env.SIGNUP_ALERT_FROM;
+  // The owner's notice is counted on its own here; the coach's thank-you email has its own tests below.
+  process.env.WELCOME_EMAIL = "off";
+  delete process.env.WELCOME_EMAIL_FROM;
+  delete process.env.WELCOME_REPLY_TO;
 });
 
 after(async () => {
   globalThis.fetch = realFetch;
-  for (const k of ["TRIAL_SIGNUPS", "OWNER_EMAILS", "RESEND_API_KEY", "HUB_EMAIL_FROM", "SIGNUP_ALERT_TO", "SIGNUP_ALERT_FROM"]) delete process.env[k];
+  for (const k of ["TRIAL_SIGNUPS", "OWNER_EMAILS", "RESEND_API_KEY", "HUB_EMAIL_FROM", "SIGNUP_ALERT_TO", "SIGNUP_ALERT_FROM", "WELCOME_EMAIL", "WELCOME_EMAIL_FROM", "WELCOME_REPLY_TO"]) delete process.env[k];
   await client.close();
 });
 
@@ -293,6 +298,96 @@ describe("New-signup email to the owner", () => {
     assert.equal(me.status, 200);
     assert.equal(me.data.plan, "trial");
     assert.ok(took >= 3500 && took < 8000, `gave up after ${took} ms`);
+  });
+});
+
+describe("Thank-you email to the new coach", () => {
+  beforeEach(() => {
+    delete process.env.WELCOME_EMAIL;
+  });
+  const welcomes = () => sent.filter((m) => m.headers["Idempotency-Key"]?.startsWith("welcome-"));
+  const alerts = () => sent.filter((m) => m.headers["Idempotency-Key"]?.startsWith("signup-"));
+
+  test("a new coach gets one thank-you email from the sender, with replies going to the support inbox, beside the owner's notice", async () => {
+    const { id, email } = await newCoach({ name: "Ty Porter" });
+    assert.equal((await call("me")).status, 200);
+    assert.equal(alerts().length, 1);
+    const [mail] = welcomes();
+    assert.equal(welcomes().length, 1);
+    assert.deepEqual(mail.body.to, [email], "only the coach, never the owner list");
+    assert.equal(mail.body.from, "GridIronVault <team@example.com>");
+    assert.equal(mail.body.reply_to, "support@gridiron-vault.com");
+    assert.equal(mail.headers["Idempotency-Key"], `welcome-${id}`);
+    assert.equal(mail.body.subject, "Thanks for joining GridIronVault");
+    assert.match(mail.body.text, /^Hi Ty,\n/);
+    assert.match(mail.body.text, /please reply to this email/);
+    assert.match(mail.body.text, /\nWes\n/);
+    assert.ok(mail.body.html?.includes("Hi Ty,"));
+  });
+
+  test("sent once per account, however many calls come, and never to the owner", async () => {
+    await newCoach();
+    await Promise.all([call("me"), call("me"), call("plays")]);
+    await call("me");
+    assert.equal(welcomes().length, 1);
+
+    sent = [];
+    signInAs({ id: randomUUID(), email: OWNER, name: "Owner" });
+    await call("me");
+    assert.equal(sent.length, 0);
+  });
+
+  test("a coach who was already signed up gets nothing: there is no backfill", async () => {
+    const { id, email } = await newCoach();
+    await client.query("insert into profiles (id, email, display_name, plan) values ($1, $2, 'Old Coach', 'free')", [id, email]);
+    assert.equal((await call("me")).status, 200);
+    assert.equal(sent.length, 0);
+  });
+
+  test("WELCOME_EMAIL=off stops it while the owner's notice still goes; WELCOME_EMAIL_FROM and WELCOME_REPLY_TO override", async () => {
+    process.env.WELCOME_EMAIL = "off";
+    await newCoach();
+    await call("me");
+    assert.equal(welcomes().length, 0);
+    assert.equal(alerts().length, 1);
+
+    sent = [];
+    delete process.env.WELCOME_EMAIL;
+    process.env.WELCOME_EMAIL_FROM = "Wes at GridIronVault <wes@example.com>";
+    process.env.WELCOME_REPLY_TO = "wes@example.com";
+    await newCoach();
+    await call("me");
+    assert.equal(welcomes()[0].body.from, "Wes at GridIronVault <wes@example.com>");
+    assert.equal(welcomes()[0].body.reply_to, "wes@example.com");
+  });
+
+  test("off until Resend is set up, and a refusing Resend never fails the sign-up", async () => {
+    delete process.env.RESEND_API_KEY;
+    await newCoach();
+    await warnings(async () => assert.equal((await call("me")).status, 200));
+    assert.equal(sent.length, 0);
+
+    process.env.RESEND_API_KEY = "re_test_key";
+    resend = "refuse";
+    await newCoach();
+    const me = await call("me");
+    assert.equal(me.status, 200);
+    assert.equal(me.data.plan, "trial");
+    assert.equal(welcomes().length, 1, "tried once");
+  });
+
+  test("the greeting uses a real first name, else Coach, and the name can't inject anything", () => {
+    assert.equal(greetingName("Ty Porter", "coach.typorter@gmail.com"), "Ty");
+    assert.equal(greetingName("coach.typorter", "coach.typorter@gmail.com"), "Coach", "the email's first part is not a name");
+    assert.equal(greetingName("", "x@example.com"), "Coach");
+    assert.equal(greetingName("12345", "x@example.com"), "Coach");
+    assert.equal(greetingName("<script>alert(1)</script>", "x@example.com"), "Coach");
+    assert.equal(greetingName("José María", "x@example.com"), "José");
+    assert.equal(greetingName("Jane\r\nBcc: a@b.com", "x@example.com"), "Jane");
+    const { subject, text, html } = composeWelcomeEmail({ id: "u1", email: "x@example.com", name: "O'Brien" });
+    assert.ok(!/[\r\n]/.test(subject));
+    assert.match(text, /^Hi O'Brien,/);
+    assert.ok(html.includes("Hi O&#39;Brien,"));
   });
 });
 
