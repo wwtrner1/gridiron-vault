@@ -1415,3 +1415,8 @@ button.pp-key-token:hover { border-color: var(--ink-4); }
 
 /* The 3D field's turn buttons keep clear of the Flat · 3D chips in the same corner. */
 .dz-3d .fr-3d-turn { right: auto; left: 10px; }
+
+/* ---- The ask to make an account (signed out; components/SignupNudge.tsx): the draft bar's card, its founding line on its own row ---- */
+.dz-nudge { max-width: min(560px, calc(100vw - 32px)); }
+.dz-draftbar .dz-nudge-rate { display: block; margin-top: 4px; color: var(--ink); }
+.dz-nudge-rate b { color: var(--cyan-ink); }
