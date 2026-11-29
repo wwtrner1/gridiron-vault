@@ -101,8 +101,9 @@ import { clearDraft, draftFor, saveDraft, type DesignerDraft } from "../lib/desi
 import { SavePrompt } from "../components/SavePrompt";
 import { useAuth } from "../lib/auth";
 import { useTier } from "../lib/tier";
-import { CREATE_ACCOUNT_PATH, TRIAL_DAYS, gateSave, gateTool } from "../lib/plan";
-import { takeAccountAsk } from "../lib/saveAsk";
+import { gateSave, gateTool } from "../lib/plan";
+import { nudgeAfterEdits, nudgeAfterSave, type NudgeReason } from "../lib/signupNudge";
+import { SignupNudge } from "../components/SignupNudge";
 import { useToast } from "../lib/toast";
 import { copyStyle, pasteStyle, styleClip } from "../lib/styleCopy";
 import { useCaptureGuard } from "../lib/guard";
@@ -517,6 +518,11 @@ export function Builder() {
     });
   const [saving, setSaving] = useState(false);
   const [dirtyRaw, setDirty] = useState(false);
+  // The ask to make an account (lib/signupNudge.ts): signed out, the auth check done, and not a live play.
+  const [accountAsk, setAccountAsk] = useState<NudgeReason | null>(null);
+  const askable = useRef(false);
+  askable.current = !account && authStatus === "ready" && !liveId;
+  const editsThisVisit = useRef(0);
   // A live play saves itself to the Front Office, so leaving it never asks about unsaved changes or files a stray copy.
   const dirty = dirtyRaw && !liveId;
 
@@ -671,6 +677,11 @@ export function Builder() {
       futureLabels.current = [];
       setStatus(label);
       coachTips.acted();
+      if (askable.current) {
+        editsThisVisit.current += 1;
+        const reason = nudgeAfterEdits(editsThisVisit.current);
+        if (reason) setAccountAsk(reason);
+      }
     }
     sceneRefValue.current = next;
     setScene(next);
@@ -1777,12 +1788,11 @@ export function Builder() {
         fileIn.current = null;
         setDirty(false);
         const where = `Saved in this browser${filed ? ` in ${filed.name}` : ""}.`;
-        // The first save with no account offers one: it carries the plays to every device and starts the trial.
-        if (takeAccountAsk()) {
-          toast(`${where} Create an account to keep it on every device and start your ${TRIAL_DAYS}-day Head Coach trial. No card.`, false, {
-            label: "Create account",
-            run: () => go(CREATE_ACCOUNT_PATH),
-          });
+        // The first save with no account (and the PLAYS_NUDGE-th) brings the card that offers one; other saves get the plain note.
+        const reason = nudgeAfterSave();
+        if (reason) {
+          toast(where);
+          setAccountAsk(reason);
         } else toast(`${where} Sign in to keep it across devices.`);
         if (!existing && !opts.leaving) go(`/build/${record.id}${bookQuery}`, { replace: true });
       }
@@ -3226,6 +3236,19 @@ export function Builder() {
                 Looks right: mark as checked
               </button>
             </div>
+          )}
+
+          {accountAsk && !account && !liveId && !recover && !missing && !meta.tags.includes(TO_CHECK) && (
+            <SignupNudge
+              reason={accountAsk}
+              plays={plays.filter((p) => !p.remote).length}
+              onCreate={(path) => {
+                setAccountAsk(null);
+                // Not go(): with unsaved changes the leave guard asks to save the play first.
+                navigate(path);
+              }}
+              onClose={() => setAccountAsk(null)}
+            />
           )}
 
           {missing && !recover && (
