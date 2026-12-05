@@ -24,6 +24,8 @@ const brandCam = (page: Page) => page.evaluate(() => JSON.parse(localStorage.get
 const brandView = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("grid1ronvault.brand.v1") ?? "{}").filmView ?? null);
 
 test("Film Room draws the lesson in 3D, follows the steps with the camera, and keeps the pick", async ({ page }) => {
+  // A software renderer (CI) draws about a frame a second and this walks every step, so a slow runner needs more than the default 45 s (it took 34 s on a good one).
+  test.setTimeout(120_000);
   const errors = errorsOf(page);
   await seedReady(page);
   const room = await openRoom(page);
