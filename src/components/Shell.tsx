@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Icon } from "./Icon";
 import { Tooltip } from "./Tooltip";
@@ -11,6 +11,7 @@ import { PlaybookTree } from "./PlaybookTree";
 import { PaymentBanner, SuspendedBanner } from "./PaymentBanner";
 import { FocusBoundary } from "./FocusBoundary";
 import { PageHelp } from "./Tour";
+import { RecentScreens } from "./RecentScreens";
 
 type Props = {
   title: string;
@@ -35,6 +36,19 @@ export function Shell({ title, actions, tabs, children }: Props) {
   const trialDays = useTrialDays();
   const [open, setOpen] = useState(false);
   const rail = useRef<HTMLElement>(null);
+  const work = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLElement>(null);
+  // The top bar wraps on a phone, so the Recent screens bar (sticky under it) reads its height.
+  useLayoutEffect(() => {
+    const bar = top.current;
+    const box = work.current;
+    if (!bar || !box || typeof ResizeObserver === "undefined") return;
+    const set = () => box.style.setProperty("--topbar-h", `${bar.offsetHeight}px`);
+    set();
+    const watch = new ResizeObserver(set);
+    watch.observe(bar);
+    return () => watch.disconnect();
+  }, []);
   const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 900px)").matches);
   useEffect(() => {
     const query = window.matchMedia("(max-width: 900px)");
@@ -177,8 +191,8 @@ export function Shell({ title, actions, tabs, children }: Props) {
         </div>
       </aside>
 
-      <div className="work">
-        <header className="topbar">
+      <div className="work" ref={work}>
+        <header className="topbar" ref={top}>
           <button
             type="button"
             className="btn btn-ghost btn-sm only-narrow"
@@ -197,6 +211,7 @@ export function Shell({ title, actions, tabs, children }: Props) {
         <SuspendedBanner />
         <PaymentBanner />
         {tabs}
+        <RecentScreens />
         <main id="main" tabIndex={-1}>{children}</main>
       </div>
     </div>

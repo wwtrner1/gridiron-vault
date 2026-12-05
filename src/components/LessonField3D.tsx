@@ -141,6 +141,85 @@ function canvasTexture(c: HTMLCanvasElement): THREE.CanvasTexture {
   return tx;
 }
 
+/** A small seeded random, so the turf comes out the same every time it is painted. */
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Grass, not a green rectangle (2026-12-05, Wes: a competitor's field is "way better designed"):
+ * big soft patches of lighter and darker turf, the streaks the mower leaves along the field,
+ * and a fine grain, each a gray tile laid over the painted field with a soft-light blend, so
+ * the white paint keeps its color and only picks up the texture. The tiles are small and
+ * repeat, so the cost is the same at any field size.
+ */
+function turfGrain(g: CanvasRenderingContext2D, w: number, h: number, dark: boolean) {
+  const rand = seeded(20261205);
+  const tile = (size: number, draw: (t: CanvasRenderingContext2D) => void) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    draw(c.getContext("2d")!);
+    return g.createPattern(c, "repeat")!;
+  };
+  const lay = (pattern: CanvasPattern, alpha: number) => {
+    g.globalCompositeOperation = "soft-light";
+    g.globalAlpha = alpha;
+    g.fillStyle = pattern;
+    g.fillRect(0, 0, w, h);
+  };
+  const patches = tile(512, (t) => {
+    t.fillStyle = "#808080";
+    t.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 64; i++) {
+      const x = rand() * 512;
+      const y = rand() * 512;
+      const r = 34 + rand() * 96;
+      const v = rand() < 0.5 ? 0 : 255;
+      // Drawn again across each edge, so the tile repeats without a seam.
+      for (const dx of [-512, 0, 512])
+        for (const dy of [-512, 0, 512]) {
+          const grd = t.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+          grd.addColorStop(0, `rgba(${v},${v},${v},.26)`);
+          grd.addColorStop(1, `rgba(${v},${v},${v},0)`);
+          t.fillStyle = grd;
+          t.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+        }
+    }
+  });
+  lay(patches, dark ? 0.7 : 0.6);
+  const mow = tile(256, (t) => {
+    t.fillStyle = "#808080";
+    t.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 420; i++) {
+      const x = Math.floor(rand() * 256);
+      const y = rand() * 256;
+      const len = 14 + rand() * 70;
+      const v = rand() < 0.5 ? 20 : 235;
+      t.fillStyle = `rgba(${v},${v},${v},${0.1 + rand() * 0.18})`;
+      for (const dy of [-256, 0]) t.fillRect(x, y + dy, 1 + (rand() < 0.3 ? 1 : 0), len);
+    }
+  });
+  lay(mow, dark ? 0.55 : 0.5);
+  const fine = tile(128, (t) => {
+    const img = t.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = 128 + (rand() - 0.5) * 84;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    t.putImageData(img, 0, 0);
+  });
+  lay(fine, 0.45);
+  g.globalCompositeOperation = "source-over";
+  g.globalAlpha = 1;
+}
+
 /** A round chip with a letter, as on the flat field, floating over a player's head. */
 function chip(text: string, fill: string, ink: string, edge = "#ffffff"): THREE.Sprite {
   const c = document.createElement("canvas");
@@ -455,6 +534,26 @@ class Stage {
       for (let x = -half; x < half; x += 2.4) g.fillRect(px(x + 1.2), py(z1), 1.2 * P, (z1 - z0) * P);
       g.globalAlpha = 1;
     }
+    // Worn turf down the middle of the field between the hash marks, where every snap is played.
+    if (!m.flag) {
+      const wear = (zc: number, rz: number, a: number) => {
+        const cx = px(0);
+        const cy = py(zc);
+        const rx = (half / 3 + 3) * P;
+        g.save();
+        g.translate(cx, cy);
+        g.scale(1, (rz * P) / rx);
+        const grd = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+        grd.addColorStop(0, `rgba(${dark ? "120,104,52" : "150,128,60"},${a})`);
+        grd.addColorStop(1, "rgba(120,104,52,0)");
+        g.fillStyle = grd;
+        g.fillRect(-rx, -rx, rx * 2, rx * 2);
+        g.restore();
+      };
+      wear(4, 12, 0.34);
+      wear(28, 10, 0.2);
+      wear(-14, 9, 0.18);
+    }
     const white = "rgba(255,255,255,.92)";
     const line = (z: number, w: number, color = white) => {
       g.fillStyle = color;
@@ -490,6 +589,7 @@ class Stage {
     g.lineWidth = 0.42 * P;
     g.strokeRect(px(half), py(z1), half * 2 * P, (z1 - z0) * P);
     line(0, 0.3, "#3FD3EE");
+    turfGrain(g, c.width, c.height, dark);
     const tex = canvasTexture(c);
     const geo = new THREE.BufferGeometry();
     const w = half + apron;
@@ -524,20 +624,35 @@ class Stage {
 
   /** The ground a camera sees past the field: stands down both sides and behind both ends, and goal posts where the drawing has a goal line. */
   private stadium(m: Map3, dark: boolean, back: number, front: number, team?: { primary: string; secondary: string }) {
+    // A crowd in rows: seats, then fans (a head over a shirt) in the team's colors and a lot of
+    // neutral ones, with gaps. The same crowd every time, so two pictures of one play match.
     const crowd = document.createElement("canvas");
-    crowd.width = 256;
-    crowd.height = 64;
+    crowd.width = 512;
+    crowd.height = 128;
     const g = crowd.getContext("2d")!;
-    g.fillStyle = dark ? "#0f1b2d" : "#6c7b8c";
-    g.fillRect(0, 0, 256, 64);
-    const dots = [team?.primary ?? CYAN, team?.secondary ?? "#ffffff", "#d9e2ec", dark ? "#26384f" : "#93a2b3", dark ? "#1a2a40" : "#7f8fa1"];
-    // The same crowd every time (no random numbers), so two pictures of one play match.
-    for (let i = 0, n = 7; i < 900; i++) {
-      n = (n * 16807) % 2147483647;
-      g.fillStyle = dots[n % dots.length];
-      g.globalAlpha = dark ? 0.5 : 0.75;
-      g.fillRect(n % 256, (n >> 9) % 64, 3, 4);
+    const rand = seeded(7);
+    g.fillStyle = dark ? "#0b1626" : "#55657a";
+    g.fillRect(0, 0, 512, 128);
+    const shirts = [team?.primary ?? CYAN, team?.secondary ?? "#ffffff", "#d9e2ec", "#e4ecf4", dark ? "#33485f" : "#8797aa", dark ? "#22344b" : "#6f8094", "#c95a4d", "#e9c46a"];
+    const skin = ["#e0b08c", "#c68e63", "#8d5a3b", "#f1cfae"];
+    const rowH = 8;
+    for (let r = 0; r < 16; r++) {
+      const y = r * rowH;
+      g.globalAlpha = 1;
+      g.fillStyle = dark ? "#16263b" : "#7c8da1";
+      g.fillRect(0, y + rowH - 2, 512, 2);
+      for (let x = (r % 2) * 3; x < 512; x += 6) {
+        if (rand() < 0.14) continue;
+        g.globalAlpha = (dark ? 0.62 : 0.9) * (0.75 + rand() * 0.25);
+        g.fillStyle = shirts[Math.floor(rand() * rand() * shirts.length)];
+        g.fillRect(x, y + 3, 5, 4);
+        g.fillStyle = skin[Math.floor(rand() * skin.length)];
+        g.beginPath();
+        g.arc(x + 2.5, y + 2.2, 1.7, 0, Math.PI * 2);
+        g.fill();
+      }
     }
+    g.globalAlpha = 1;
     const tex = canvasTexture(crowd);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     const stand = (len: number, tiers: number) => {
@@ -546,7 +661,7 @@ class Stage {
         const h = 4 + i * 3.6;
         const t = tex.clone();
         t.needsUpdate = true;
-        t.repeat.set(len / 30, 1);
+        t.repeat.set(len / 40, 1);
         const box = new THREE.Mesh(new THREE.BoxGeometry(len, h, 7), new THREE.MeshStandardMaterial({ map: t, roughness: 1 }));
         box.position.set(0, h / 2, i * 7);
         group.add(box);
@@ -560,6 +675,31 @@ class Stage {
       side.rotation.y = (-sgn * Math.PI) / 2;
       side.position.set(-sgn * (m.halfW + 22), 0, midZ);
       this.fixed.add(side);
+    }
+    // The boards along the sidelines: the team's color with the name and ours, lit like LEDs.
+    const board = document.createElement("canvas");
+    board.width = 1024;
+    board.height = 64;
+    const bg = board.getContext("2d")!;
+    bg.fillStyle = team?.primary ?? NAVY;
+    bg.fillRect(0, 0, 1024, 64);
+    bg.fillStyle = lum(team?.primary ?? NAVY) > 0.5 ? NAVY : "#ffffff";
+    bg.font = `700 30px ${FONT}`;
+    bg.textAlign = "center";
+    bg.textBaseline = "middle";
+    bg.fillText("GRIDIRONVAULT   ·   WIN THE GAME   ·   GRIDIRONVAULT   ·   WIN THE GAME", 512, 34);
+    bg.fillStyle = team?.secondary ?? CYAN;
+    bg.fillRect(0, 0, 1024, 5);
+    bg.fillRect(0, 59, 1024, 5);
+    const boardTex = canvasTexture(board);
+    for (const sgn of [1, -1]) {
+      const wall = new THREE.Mesh(
+        new THREE.PlaneGeometry(front - back, 1.3),
+        new THREE.MeshStandardMaterial({ map: boardTex, emissiveMap: boardTex, emissive: "#ffffff", emissiveIntensity: dark ? 0.6 : 0.18, roughness: 0.8 }),
+      );
+      wall.rotation.y = sgn > 0 ? -Math.PI / 2 : Math.PI / 2;
+      wall.position.set(sgn * (m.halfW + 11), 0.65, midZ);
+      this.fixed.add(wall);
     }
     const wide = (m.halfW + 22) * 2 + 20;
     const farEnd = stand(wide, this.soft ? 2 : 3);

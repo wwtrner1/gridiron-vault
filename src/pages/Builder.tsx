@@ -119,6 +119,7 @@ import { loadWork, rememberWork, workTabs } from "../lib/workTabs";
 import { WorkTabs } from "../components/WorkTabs";
 import { letterColor } from "../lib/colors";
 import "../styles/designer.css";
+import { SCREEN_NAMES, useRecentScreens, wantMemory } from "../lib/screenMemory";
 
 // PDF, PNG and PowerPoint code (jsPDF, svg2pdf, pptxgenjs and the print renderer) downloads when the coach opens Export.
 const ExportDialog = lazyPage(() => import("../components/ExportDialog"), "ExportDialog");
@@ -256,6 +257,7 @@ export function Builder() {
   const { account, status: authStatus } = useAuth();
   const tier = useTier();
   const plays = useStore((s) => s.plays);
+  const recentList = useRecentScreens();
   const playbooks = useStore((s) => s.playbooks);
   const sheets = useStore((s) => s.sheets);
   const [params] = useSearchParams();
@@ -2729,16 +2731,35 @@ export function Builder() {
     </>
   );
 
+  // Screens visited this visit come first, each back to where it was left; the work tabs and
+  // the plain links that one of them already covers are left out.
+  const visited = recentList.filter((r) => r.key !== "/build");
+  const visitedKeys = new Set(visited.map((r) => r.key));
+  const TAB_SCREEN: Record<string, string> = { playbook: "/playbooks", wristbands: "/wristbands", sheet: "/grid" };
   const gotoItems = (
     <>
+      {visited.map((r) => (
+        <button
+          key={r.key}
+          type="button"
+          className="is-recent"
+          aria-label={`Back to ${SCREEN_NAMES[r.key]}, where you left it`}
+          onClick={() => {
+            wantMemory(r.key);
+            void openFromTree(r.path);
+          }}
+        >
+          ↩ {SCREEN_NAMES[r.key]}
+        </button>
+      ))}
       {workTabs(loadWork(), playbooks, sheets, new Set(plays.map((p) => p.id)))
-        .filter((t) => t.id !== "designer")
+        .filter((t) => t.id !== "designer" && !visitedKeys.has(TAB_SCREEN[t.id] ?? ""))
         .map((t) => (
           <button key={t.id} type="button" className="is-tabs-dup" onClick={() => void openFromTree(t.href)}>
             {t.label}
           </button>
         ))}
-      {GO_TO.map((g) => (
+      {GO_TO.filter((g) => !visitedKeys.has(g.to)).map((g) => (
         <button key={g.to} type="button" onClick={() => void openFromTree(g.to)} data-tour="dz-more-goto">
           {g.icon && <Icon name={g.icon} size={15} />} {g.label}
         </button>

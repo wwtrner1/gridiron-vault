@@ -58,8 +58,10 @@ export type PlayerInfo = {
   medical: string;
   notes: string;
   sizes: UniformSizes;
-  /** A small square JPEG data URL (`photoFromFile`), or "". */
+  /** A small portrait JPEG data URL (`photoFromCrop`), or "". */
   photo: string;
+  /** Marked a starter on the player card (and its printed card); only true is stored. */
+  starter?: boolean;
   /**
    * Fields the coach added to the roster ("Waiver", "T-shirt paid"): field
    * name to value. Empty values are dropped, so a field nobody filled in
@@ -137,8 +139,8 @@ export const emptyPlayer = (): PlayerInfo => ({
   custom: {},
 });
 
-/** A player picture is at most this long as a data URL (about 9 KB of JPEG). */
-export const PHOTO_MAX_CHARS = 12000;
+/** A player picture is at most this long as a data URL (about 15 KB of JPEG, a 192 by 240 portrait). */
+export const PHOTO_MAX_CHARS = 20000;
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
 
 /** "31" → "2031"; four digits kept; anything else "". */
@@ -196,6 +198,7 @@ export function cleanPlayer(raw: unknown): PlayerInfo | string {
       return { jersey: clip(o.jersey, 12), shirt: clip(o.shirt, 12), pants: clip(o.pants, 12) };
     })(),
     photo: typeof r.photo === "string" && r.photo.length <= PHOTO_MAX_CHARS && PHOTO.test(r.photo) ? r.photo : "",
+    ...(r.starter === true ? { starter: true } : {}),
     custom: cleanCustom(r.custom),
   };
   if (!p.firstName && !p.lastName) return "Give the player a first or last name.";

@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useDialogFocus } from "../lib/dialogFocus";
 import { FieldBackground } from "../lib/field";
 import { drawOrder, MarkerDefs, NodeLayer, strokeColors } from "../lib/render";
 import { repLine, repText } from "../lib/breakdown";
 import type { FilmRep } from "../lib/breakdown";
 import { filmLinkFrom } from "../lib/filmNotes";
+import { lazyPage } from "../lib/lazyPage";
+import { usePace } from "../lib/filmView";
+import { PACES, RATES, rateLabel } from "../lib/pace";
+import type { PaceId, Rate } from "../lib/pace";
 import { ballAt, buildTimeline, clock, isFilmLink, linkAt, parseClock, positionsAt } from "../lib/runPlay";
 import { CANVAS_H, CANVAS_W } from "../lib/types";
 import type { Scene } from "../lib/types";
@@ -12,7 +16,8 @@ import { Icon } from "./Icon";
 import { FilmNotes } from "./FilmNotes";
 import "../styles/filmnotes.css";
 
-const SPEEDS = [0.5, 1, 2] as const;
+// Auto Mask and the marks load the first time a coach marks up a frame, so none of it is in the first download.
+const FrameMarkup = lazyPage(() => import("./FrameMarkup"), "FrameMarkup");
 
 /**
  * Run play with video, from the Grid1ron Design canvas: the play animates
@@ -39,12 +44,14 @@ export function RunPlay({
   onTeach?: (rep?: FilmRep) => void;
   onClose: () => void;
 }) {
-  const tl = useMemo(() => buildTimeline(scene), [scene]);
+  const { pace, setPace } = usePace(true);
+  const tl = useMemo(() => buildTimeline(scene, pace), [scene, pace]);
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
+  const [speed, setSpeed] = useState<Rate>(1);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [notesOn, setNotesOn] = useState(false);
+  const [marking, setMarking] = useState(false);
   const [videoName, setVideoName] = useState("");
   const [sync, setSync] = useState(true);
   const [linkDraft, setLinkDraft] = useState(scene.film?.link ?? "");
@@ -176,7 +183,7 @@ export function RunPlay({
               </button>
             )}
             <div className="rp-speed" role="group" aria-label="Speed">
-              {SPEEDS.map((s) => (
+              {RATES.map((s) => (
                 <button
                   key={s}
                   type="button"
@@ -187,10 +194,30 @@ export function RunPlay({
                     if (video.current) video.current.playbackRate = s;
                   }}
                 >
-                  {s}×
+                  {rateLabel(s)}
                 </button>
               ))}
             </div>
+            <label className="rp-pace">
+              <span>Player speed</span>
+              <select
+                value={pace}
+                aria-label="Player speed"
+                title={PACES.find((p) => p.id === pace)?.hint}
+                onChange={(e) => {
+                  const next = e.target.value as PaceId;
+                  setPace(next);
+                  // A shorter or longer play keeps the same place in it: the clock never sits past the end.
+                  setT((x) => Math.min(x, buildTimeline(scene, next).duration));
+                }}
+              >
+                {PACES.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label} · {p.yps} yd/s
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="rp-time">
               <input
                 type="range"
@@ -261,6 +288,18 @@ export function RunPlay({
                 }}
               >
                 Mark the snap here
+              </button>
+            )}
+            {videoUrl && (
+              <button
+                type="button"
+                className="btn btn-outline-dark"
+                onClick={() => {
+                  pause();
+                  setMarking(true);
+                }}
+              >
+                Mark up this frame
               </button>
             )}
           </div>
@@ -337,6 +376,11 @@ export function RunPlay({
           )}
         </div>
       </div>
+      {marking && video.current && (
+        <Suspense fallback={null}>
+          <FrameMarkup video={video.current} name={name} onClose={() => setMarking(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }
