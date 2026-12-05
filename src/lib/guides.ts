@@ -180,7 +180,7 @@ export const GUIDES: Guide[] = [
           },
           {
             title: "Teach: Run play and Coverage check",
-            text: "Run play animates every route from the snap so you can check timing, beside game film if you like. With a clip from your computer attached, Mark up this frame puts spotlights, arrows, circles and pen lines on the paused picture, and Auto Mask paints them under the players so they stand on top of your drawing. Coverage check runs this play against Cover 1, 2, 3, 4 and man and shows who gets open, read by read.",
+            text: "Run play animates every route from the snap so you can check timing, beside game film if you like. Coverage check runs this play against Cover 1, 2, 3, 4 and man and shows who gets open, read by read.",
             target: tour("dz-coverage"),
             open: [TEACH],
             close: TEACH,
