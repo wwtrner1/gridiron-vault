@@ -26,6 +26,7 @@ import { addReadyPlaybook, READY_BOOK_NAME, READY_PLAYS } from "../lib/readyPlay
 import type { Scene } from "../lib/types";
 import "../styles/vault.css";
 import type { StoredPlay } from "../lib/types";
+import { useScreenState } from "../lib/screenMemory";
 
 // PDF, PNG and PowerPoint code (jsPDF, svg2pdf, pptxgenjs and the print renderer) downloads when the coach opens Export.
 const ExportDialog = lazyPage(() => import("../components/ExportDialog"), "ExportDialog");
@@ -47,12 +48,13 @@ export function Vault() {
   const plays = useStore((s) => s.plays);
   const playbooks = useStore((s) => s.playbooks);
 
-  const [tab, setTab] = useState<"mine" | "public">("mine");
-  const [query, setQuery] = useState("");
-  const [formation, setFormation] = useState("");
-  const [type, setType] = useState("");
-  const [tag, setTag] = useState("");
-  const [sort, setSort] = useState<Sort>("recent");
+  // Kept while the coach is on other screens (the Recent bar brings the Vault back as it was left).
+  const [tab, setTab] = useScreenState<"mine" | "public">("/vault:tab", "mine");
+  const [query, setQuery] = useScreenState<string>("/vault:query", "");
+  const [formation, setFormation] = useScreenState<string>("/vault:formation", "");
+  const [type, setType] = useScreenState<string>("/vault:type", "");
+  const [tag, setTag] = useScreenState<string>("/vault:tag", "");
+  const [sort, setSort] = useScreenState<Sort>("/vault:sort", "recent");
   const [picked, setPicked] = useState<string[]>([]);
   const [remote, setRemote] = useState<StoredPlay[]>([]);
   const [loading, setLoading] = useState(false);

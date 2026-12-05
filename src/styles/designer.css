@@ -595,6 +595,9 @@ button.pp-key-token:hover { border-color: var(--ink-4); }
 .rp-speed { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-md); background: var(--ink); }
 .rp-speed button { height: 24px; padding: 0 8px; border-radius: var(--radius-sm); background: transparent; color: var(--muted-2); font-family: var(--mono); font-size: 11px; }
 .rp-speed button.is-on { background: var(--ink-3); color: var(--white); }
+.rp-pace { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--muted-2); }
+.rp-pace select { height: 30px; padding: 0 8px; border-radius: var(--radius-sm); border: 1px solid var(--ink-3); background: var(--ink); color: var(--white); font: inherit; }
+@media (pointer: coarse) { .rp-speed button { height: 36px; min-width: 40px; } .rp-pace select { height: 40px; } }
 .rp-time { position: relative; flex: 1; min-width: 200px; height: 34px; }
 .rp-time input { width: 100%; margin: 4px 0 0; accent-color: var(--cyan); }
 .rp-mark { position: absolute; top: 22px; font-family: var(--mono); font-size: 9.5px; color: var(--muted-2); transform: translateX(-2px); }
