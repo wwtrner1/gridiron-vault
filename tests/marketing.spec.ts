@@ -10,7 +10,12 @@ import { errorsOf, quiet } from "./helpers";
  */
 test.beforeEach(async ({ context }) => quiet(context));
 
-const GUIDES = [
+// The guides the footer's Learn column links to, then the ones reached from the guides hub and each other.
+const FOOTER_GUIDES = [
+  "/guides/flag-football-play-designer/",
+  "/guides/7v7-football-play-designer/",
+  "/guides/youth-flag-football-plays/",
+  "/guides/flag-football-wristband-maker/",
   "/guides/flag-football-plays-vs-zone/",
   "/guides/flag-football-plays-vs-man/",
   "/guides/flag-football-red-zone-plays/",
@@ -18,6 +23,12 @@ const GUIDES = [
   "/guides/flag-football-install-plan/",
   "/guides/flag-football-glossary/",
 ];
+const MORE_GUIDES = [
+  "/guides/youth-flag-football-playbook-maker/",
+  "/guides/7v7-football-plays/",
+  "/guides/flag-football-formations/",
+];
+const GUIDES = [...FOOTER_GUIDES, ...MORE_GUIDES];
 
 test("the home page's nav, hero, plans and footer link where they say, every guide is a real page, and the sitemap lists them", async ({ page }) => {
   const errors = errorsOf(page);
@@ -100,8 +111,8 @@ test("the home page's nav, hero, plans and footer link where they say, every gui
   await expect(footer.getByRole("navigation", { name: "Product" }).getByRole("link")).toHaveText(["Designer", "Call Sheet", "The Vault", "Playbooks"]);
   await expect(footer.getByRole("navigation", { name: "Support" }).getByRole("link")).toHaveText(["Contact us", "Tell us what to improve →", "Privacy Policy", "Terms of Use"]);
   const learn = footer.getByRole("navigation", { name: "Learn" });
-  await expect(learn.locator('a[href^="/guides/"]')).toHaveCount(GUIDES.length);
-  for (const g of GUIDES) await expect(learn.locator(`a[href="${g}"]`)).toHaveCount(1);
+  await expect(learn.locator('a[href^="/guides/"]')).toHaveCount(FOOTER_GUIDES.length);
+  for (const g of FOOTER_GUIDES) await expect(learn.locator(`a[href="${g}"]`)).toHaveCount(1);
 
   // Partnerships and Follow us above the footer: Reach out goes to the partners form, the socials open in a new tab.
   const connect = page.getByRole("region", { name: "Partnerships and social" });
@@ -175,6 +186,53 @@ test("a guide's closing button and link don't overlap on a phone, and the header
     expect(await page.locator(".g-top").evaluate((el) => el.getBoundingClientRect().height)).toBeLessThan(110);
     await context.close();
   }
+});
+
+// The flag, 7-on-7 and youth pages (2026-12-05) are search landings: each ends in the free designer, draws its own
+// diagrams with names a screen reader can read, keeps its FAQ in step with its JSON-LD and fits a 360 px phone.
+const LANDING_PAGES: { path: string; h1: RegExp; diagrams: number }[] = [
+  { path: "/guides/flag-football-play-designer/", h1: /flag football play designer/i, diagrams: 1 },
+  { path: "/guides/7v7-football-play-designer/", h1: /7-on-7 football play designer/i, diagrams: 2 },
+  { path: "/guides/youth-flag-football-playbook-maker/", h1: /youth flag football playbook maker/i, diagrams: 0 },
+  { path: "/guides/youth-flag-football-plays/", h1: /plays for kids/i, diagrams: 5 },
+  { path: "/guides/flag-football-wristband-maker/", h1: /wristband maker/i, diagrams: 0 },
+  { path: "/guides/7v7-football-plays/", h1: /7-on-7 football plays/i, diagrams: 5 },
+  { path: "/guides/flag-football-formations/", h1: /formations/i, diagrams: 5 },
+];
+
+test("the flag, 7-on-7 and youth pages end in the free designer, name their diagrams, match their FAQ data and fit a phone", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 760 } });
+  const page = await context.newPage();
+  for (const l of LANDING_PAGES) {
+    await page.goto(l.path);
+    await expect(page.locator("h1"), l.path).toHaveCount(1);
+    await expect(page.locator("h1"), l.path).toHaveText(l.h1);
+    // The call to action opens the designer, which needs no account.
+    await expect(page.locator(".g-cta .g-btn"), l.path).toHaveAttribute("href", "/build");
+    await expect(page.locator('.g-top a.g-btn[href="/build"]'), l.path).toHaveCount(1);
+    // Every diagram is an image with a name; a table that could scroll can be reached by keyboard.
+    const figures = page.locator("figure svg");
+    await expect(figures, l.path).toHaveCount(l.diagrams);
+    for (const svg of await figures.all()) {
+      await expect(svg).toHaveAttribute("role", "img");
+      expect(((await svg.getAttribute("aria-label")) ?? "").length, l.path).toBeGreaterThan(20);
+    }
+    for (const region of await page.locator(".g-scroll").all()) await expect(region).toHaveAttribute("tabindex", "0");
+    // The page fits the phone: nothing makes it scroll sideways.
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(over, `${l.path} scrolls sideways by ${over}px`).toBeLessThanOrEqual(0);
+    // The FAQ in the JSON-LD is the FAQ on the page, question for question.
+    const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+    const faq = ld.map((t) => JSON.parse(t)).find((j) => j["@type"] === "FAQPage");
+    const asked: string[] = faq.mainEntity.map((q: { name: string }) => q.name);
+    expect(asked.length, l.path).toBeGreaterThanOrEqual(4);
+    expect(await page.locator(".g-faq summary").allTextContents(), l.path).toEqual(asked);
+    // The links to other guides all land on real pages.
+    for (const href of new Set(await page.locator('main a[href^="/guides/"]').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href") ?? "")))) {
+      expect((await page.request.get(href)).status(), `${l.path} links to ${href}`).toBe(200);
+    }
+  }
+  await context.close();
 });
 
 test("the home page doesn't download the tool screens for offline use until a tool is opened", async ({ page }) => {
