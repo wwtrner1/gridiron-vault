@@ -42,7 +42,7 @@ import { blockFromMenu, clearJob, clearSets, defaultDir, jobFromMenu, pressureFr
 import type { Gold } from "../lib/pressures";
 import { JobMenu, LineBlockMenu, ManArmMenu, MadeBar, SkillBlockMenu } from "../components/QuickSetMenus";
 import { applyFormat, formatStore, usePlayFormat } from "../lib/playFormat";
-import { applyTile, exchangeLine, MORE_TILES, FIVE_SET, OUR_TREE, placeTile, playerAt, ROUTE_TILES, type Tile } from "../lib/routeLibrary";
+import { applyTile, exchangeLine, MARK_TILES, MORE_TILES, FIVE_SET, OUR_TREE, placeTile, playerAt, ROUTE_TILES, type Tile } from "../lib/routeLibrary";
 import { copyNodes, hasClipboard, pasteNodes } from "../lib/clipboard";
 import { DefenseLibrary } from "../components/DefenseLibrary";
 import { GriddyComposer } from "../components/GriddyPanel";
@@ -2368,7 +2368,9 @@ export function Builder() {
     setStatus(
       isExchange(tile)
         ? `${tile.label} loaded. Click the field to drop it there, or click the player with the ball and then who gets it.`
-        : `${tile.label} loaded. Click a player to give it to him, or click the field to drop it there.`,
+        : tile.hint
+          ? `${tile.label} loaded. ${tile.hint}`
+          : `${tile.label} loaded. Click a player to give it to him, or click the field to drop it there.`,
     );
   };
   const stampTile = (at: Point, playerId: string | null) => {
@@ -2420,7 +2422,7 @@ export function Builder() {
     e.preventDefault();
     const tileId = e.dataTransfer.getData("text/grid1ronvault-route");
     if (tileId) {
-      const tile = [...ROUTE_TILES, ...OUR_TREE, ...FIVE_SET, ...MORE_TILES].find((t) => t.id === tileId);
+      const tile = [...ROUTE_TILES, ...OUR_TREE, ...FIVE_SET, ...MORE_TILES, ...MARK_TILES].find((t) => t.id === tileId);
       const svg = (e.currentTarget as HTMLElement).querySelector("svg");
       if (!tile || !svg) return;
       const r = svg.getBoundingClientRect();

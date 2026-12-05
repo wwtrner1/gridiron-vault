@@ -2,6 +2,8 @@ import { assignmentPath } from "./assistant";
 import type { Assignment } from "./assistant";
 import { ZONE_FILL, ZONE_STROKE } from "./defense";
 import { isLineman } from "./formations";
+import { applyMark, MARKS, placeMark } from "./markStamps";
+import type { MarkId } from "./markStamps";
 import { makeShape, reconcileConnections } from "./scene";
 import { framePoint, turnAround } from "./pov";
 import { leftSide, QUICK_ROUTES, quickPath, routeInk } from "./quickRoutes";
@@ -19,7 +21,7 @@ export type Tile = {
   id: string;
   label: string;
   num?: number;
-  kind: "route" | "block" | "motion" | "handoff" | "pitch" | "zone" | "man" | "rush";
+  kind: "route" | "block" | "motion" | "handoff" | "pitch" | "zone" | "man" | "rush" | "mark";
   /** Route or block id from routes.ts. */
   action?: string;
   icon: string;
@@ -27,6 +29,8 @@ export type Tile = {
   side: "offense" | "defense";
   /** The yards a route tile runs to, shown under its name. */
   depth?: string;
+  /** What a loaded tile tells the coach to click (a stamp says more than "give it to him"). */
+  hint?: string;
 };
 
 const R = (id: string, label: string, icon: string, num?: number): Tile => ({ id, label, num, kind: "route", action: id, icon, side: "offense" });
@@ -69,6 +73,9 @@ export const MORE_TILES: Tile[] = [
   { id: "rush", label: "Rush", kind: "rush", icon: "M28 6 L28 38 M20 38 L36 38", side: "defense" },
   { id: "block", label: "Block", kind: "block", action: "base", icon: "M28 40 L28 16 M20 16 L36 16", side: "offense" },
 ];
+
+/** The stamps (`markStamps.ts`): the Film Room's marks and the quarterback's drops and rollouts, one click each. */
+export const MARK_TILES: Tile[] = MARKS.map((m) => ({ id: `mark-${m.id}`, label: m.label, kind: "mark", action: m.id, icon: m.icon, side: "offense", depth: m.depth, hint: m.hint }));
 
 const ARROW = "#0B1524";
 
@@ -119,7 +126,8 @@ function inFrame(scene: Scene, run: (upright: Scene) => ApplyResult): ApplyResul
  * library or a preset is replaced, so clicking another tile swaps the route.
  */
 export function applyTile(scene: Scene, tile: Tile, playerIds: string[], ink: string, width: number, z: number): ApplyResult {
-  return inFrame(scene, (u) => applyTileUpright(u, tile, playerIds, ink, width, z));
+  const flip = scene.pov === "defense";
+  return inFrame(scene, (u) => (tile.kind === "mark" ? applyMark(u, tile.action as MarkId, playerIds, ink, width, z, flip) : applyTileUpright(u, tile, playerIds, ink, width, z)));
 }
 
 function applyTileUpright(scene: Scene, tile: Tile, playerIds: string[], ink: string, width: number, z: number): ApplyResult {
@@ -192,7 +200,8 @@ function applyTileUpright(scene: Scene, tile: Tile, playerIds: string[], ink: st
  */
 export function placeTile(scene: Scene, tile: Tile, at: Point, ink: string, width: number, z: number): ApplyResult {
   // `at` is where the coach clicked on the card; the tile is built offense-up from the matching spot.
-  return inFrame(scene, (u) => placeTileUpright(u, tile, framePoint(scene, at), ink, width, z));
+  const flip = scene.pov === "defense";
+  return inFrame(scene, (u) => (tile.kind === "mark" ? placeMark(u, tile.action as MarkId, framePoint(scene, at), ink, width, z, flip) : placeTileUpright(u, tile, framePoint(scene, at), ink, width, z)));
 }
 
 function placeTileUpright(scene: Scene, tile: Tile, at: Point, ink: string, width: number, z: number): ApplyResult {
@@ -232,6 +241,8 @@ function placeTileUpright(scene: Scene, tile: Tile, at: Point, ink: string, widt
     }
     case "man":
       return { error: "Man coverage goes from a defender to a receiver. Click a defender." };
+    case "mark":
+      return { error: "That stamp is placed by its own tile." };
   }
 }
 
