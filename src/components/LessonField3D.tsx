@@ -11,12 +11,14 @@ import type { CameraSide, FilmCamera, FixedCamera } from "../lib/film3d";
 import { EYE_LIMITS, ORBIT_LIMITS, ORBIT_START, momentOf, resolveCamera, shotFor } from "../lib/filmCameras";
 import type { Box, Followed, Shot } from "../lib/filmCameras";
 import { pathData, toWorld } from "../lib/geometry";
+import { eyesAt, marksFor, quarterbackId } from "../lib/lessonMarks";
 import { pointAt } from "../lib/motion";
 import { linesFor } from "../lib/teach";
 import type { Lesson, TeachStep } from "../lib/teach";
 import { CANVAS_W, FIRST_READ } from "../lib/types";
 import type { PathNode, PlayerNode, Point, Scene } from "../lib/types";
 import { LESSON_FPS, lessonInk } from "./LessonField";
+import { MarkLayer, blobTexture, dashes, strip } from "./lessonMarks3D";
 
 /*
  * The Film Room in 3D (2026-11-20, Wes: cleared by the attorney's patent review).
@@ -129,56 +131,6 @@ function routePoints(node: PathNode, m: Map3): THREE.Vector2[] {
       out.push(new THREE.Vector2(m.X(w.x), m.Z(w.y)));
     }
   }
-  return out;
-}
-
-/** A flat strip along a line on the grass. */
-function strip(pts: THREE.Vector2[], width: number, y: number): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const idx: number[] = [];
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[Math.max(0, i - 1)];
-    const b = pts[Math.min(pts.length - 1, i + 1)];
-    const d = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
-    const nx = -d.y * (width / 2);
-    const nz = d.x * (width / 2);
-    pos.push(pts[i].x + nx, y, pts[i].y + nz, pts[i].x - nx, y, pts[i].y - nz);
-    if (i > 0) {
-      const k = i * 2;
-      idx.push(k - 2, k - 1, k, k - 1, k + 1, k);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  return g;
-}
-
-/** Splits a line into dashes (a dashed or motion line in the drawing). */
-function dashes(pts: THREE.Vector2[], on: number, off: number): THREE.Vector2[][] {
-  const out: THREE.Vector2[][] = [];
-  let cur: THREE.Vector2[] = [pts[0]];
-  let left = on;
-  let drawing = true;
-  for (let i = 1; i < pts.length; i++) {
-    let a = pts[i - 1].clone();
-    const b = pts[i];
-    let seg = a.distanceTo(b);
-    while (seg > left) {
-      const p = a.clone().lerp(b, left / seg);
-      if (drawing) {
-        cur.push(p);
-        out.push(cur);
-      } else cur = [p];
-      seg -= left;
-      a = p;
-      drawing = !drawing;
-      left = drawing ? on : off;
-    }
-    left -= seg;
-    if (drawing) cur.push(b.clone());
-  }
-  if (drawing && cur.length > 1) out.push(cur);
   return out;
 }
 
@@ -359,6 +311,8 @@ type Mover = {
   body: Body;
   chip: THREE.Sprite;
   ring: THREE.Mesh | null;
+  /** A soft patch on the grass under him, for a picture drawn without shadows. */
+  blob: THREE.Mesh | null;
   track: Point[];
   /** Distance run up to each frame, in yards, so the stride follows the ground covered. */
   run: number[];
@@ -378,7 +332,7 @@ class Stage {
   private fixed = new THREE.Group();
   private ink = new THREE.Group();
   private zones = new THREE.Group();
-  private marks = new THREE.Group();
+  private layer = new MarkLayer();
   private movers: Mover[] = [];
   private ball: THREE.Mesh;
   private hemi = new THREE.HemisphereLight("#dfefff", "#2b4a2a", 1);
@@ -401,7 +355,6 @@ class Stage {
   map: Map3 | null = null;
   props: Props | null = null;
   inkKey = "";
-  marksKey = "";
   play: Box = { x0: -10, x1: 10, z0: -6, z1: 18 };
   snap: Box = { x0: -10, x1: 10, z0: -6, z1: 12 };
 
@@ -421,7 +374,7 @@ class Stage {
     this.renderer.shadowMap.enabled = !light;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    this.world.add(this.fixed, this.zones, this.ink, this.marks, this.hemi, this.sun, this.sun.target);
+    this.world.add(this.fixed, this.zones, this.ink, this.layer.group, this.hemi, this.sun, this.sun.target);
     this.sun.castShadow = !light;
     this.sun.shadow.mapSize.set(2048, 2048);
     const sc = this.sun.shadow.camera;
@@ -656,9 +609,11 @@ class Stage {
     for (const mv of this.movers) {
       this.world.remove(mv.body.root, mv.chip);
       if (mv.ring) this.world.remove(mv.ring);
+      if (mv.blob) this.world.remove(mv.blob);
       dispose(mv.body.root);
       dispose(mv.chip);
       if (mv.ring) dispose(mv.ring);
+      if (mv.blob) dispose(mv.blob);
     }
     this.movers = [];
     this.props = p;
@@ -718,8 +673,7 @@ class Stage {
       this.zones.add(zone);
     });
     this.inkKey = "";
-    this.marksKey = "";
-    this.clearGroup(this.marks);
+    this.layer.reset();
   }
 
   private add(o: { id: string; letter: string; side: "offense" | "defense"; zone: boolean; track: Point[]; kit: Kit; frame: number; fill: string; start: Point }) {
@@ -733,7 +687,14 @@ class Stage {
     const run = [0];
     for (let i = 1; i < o.track.length; i++) run.push(run[i - 1] + Math.hypot((o.track[i].x - o.track[i - 1].x) / m.ux, (o.track[i].y - o.track[i - 1].y) / m.uz));
     const start = new THREE.Vector2(m.X(o.start.x), m.Z(o.start.y));
-    const mover: Mover = { id: o.id, body, chip: c, ring: null, track: o.track, run, side: o.side, letter: o.letter.toUpperCase(), zone: o.zone, start, at: start.clone(), face: o.side === "offense" ? 0 : Math.PI };
+    let blob: THREE.Mesh | null = null;
+    if (!this.renderer.shadowMap.enabled) {
+      blob = new THREE.Mesh(new THREE.PlaneGeometry(2.7 * TALL, 2.7 * TALL), new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+      blob.rotation.x = -Math.PI / 2;
+      blob.renderOrder = 1;
+      this.world.add(blob);
+    }
+    const mover: Mover = { id: o.id, body, chip: c, ring: null, blob, track: o.track, run, side: o.side, letter: o.letter.toUpperCase(), zone: o.zone, start, at: start.clone(), face: o.side === "offense" ? 0 : Math.PI };
     this.world.add(body.root, c);
     this.movers.push(mover);
   }
@@ -760,7 +721,13 @@ class Stage {
       const width = Math.max(0.32, (n.width * 2) / m.uz) * (bold ? 1.6 : 1) * (first && id === "call" ? 1.25 : 1);
       const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
       const parts = n.style === "solid" ? [pts] : dashes(pts, n.style === "dotted" ? 0.35 : 1.1, n.style === "dotted" ? 0.45 : 0.7);
-      for (const part of parts) if (part.length > 1) this.ink.add(new THREE.Mesh(strip(part, width, 0.05), mat));
+      // At night a bold route glows on the grass, like a line under the lights.
+      const glow = bold && p.dark ? new THREE.MeshBasicMaterial({ color, transparent: true, opacity: first ? 0.3 : 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }) : null;
+      for (const part of parts)
+        if (part.length > 1) {
+          if (glow) this.ink.add(new THREE.Mesh(strip(part, width * 2.8, 0.045), glow));
+          this.ink.add(new THREE.Mesh(strip(part, width, 0.05), mat));
+        }
       const a = pts[pts.length - 2];
       const b = pts[pts.length - 1];
       const d = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
@@ -819,6 +786,7 @@ class Stage {
         if (d.length() > 0.3) face = Math.atan2(d.x, d.y);
       }
       mv.body.root.position.set(pos.x, 0, pos.y);
+      mv.blob?.position.set(pos.x, 0.035, pos.y);
       mv.body.root.rotation.y = face;
       mv.at.copy(pos);
       mv.face = face;
@@ -847,6 +815,7 @@ class Stage {
       mv.body.sample(entries);
       const dimmed = id === "job" && (mv.side === "defense" || mv.letter !== p.who);
       mv.body.dim(dimmed ? 0.3 : 1);
+      if (mv.blob) (mv.blob.material as THREE.MeshBasicMaterial).opacity = dimmed ? 0.3 : 1;
       mv.chip.position.set(pos.x, 2.75 * TALL, pos.y);
       (mv.chip.material as THREE.SpriteMaterial).opacity = dimmed ? 0.3 : 1;
       const s = thrown ? status.get(mv.id) : undefined;
@@ -861,21 +830,6 @@ class Stage {
         mv.ring.visible = true;
       } else if (mv.ring) mv.ring.visible = false;
     }
-
-    // Read order: gold badges where each route ends (made once a step, not every frame).
-    const marksKey = id === "read" ? `read|${result.look.id}|${this.inkKey}` : "";
-    if (marksKey !== this.marksKey) {
-      this.marksKey = marksKey;
-      this.clearGroup(this.marks);
-    }
-    if (id === "read" && !this.marks.children.length)
-      for (const r of result.rows) {
-        const b = chip(String(r.read), GOLD, NAVY, NAVY);
-        b.scale.set(0.95, 0.95, 1);
-        b.userData.size = [0.95, 0.95];
-        b.position.set(m.X(r.end.x), 3.2 * TALL, m.Z(r.end.y));
-        this.marks.add(b);
-      }
 
     const qb = qbHand as THREE.Vector3 | null;
     const to = targetAt as THREE.Vector3 | null;
@@ -914,7 +868,21 @@ class Stage {
       const hidden = shot === "eyes" && mv === rider;
       mv.body.root.visible = !hidden;
       mv.chip.visible = !hidden;
+      if (mv.blob) mv.blob.visible = !hidden;
     }
+    // The marks: what this step is about, drawn from the same numbers the flat field and the video read.
+    const here = (mid: string) => this.movers.find((mv) => mv.id === mid)?.at;
+    const qid = quarterbackId(p.scene);
+    const aim = marksFor(p.lesson, p.scene, id, p.who, p.t);
+    const look = aim.cone ? eyesAt(p.lesson, p.t) : null;
+    this.layer.update(aim, {
+      at: here,
+      world: (q) => new THREE.Vector2(m.X(q.x), m.Z(q.y)),
+      qb: qid ? (here(qid) ?? null) : null,
+      eyes: look ? { at: new THREE.Vector2(m.X(look.at.x), m.Z(look.at.y)), read: look.read } : null,
+      hidden: shot === "eyes" ? (rider?.id ?? null) : null,
+      dark: p.dark,
+    });
     // Follow the lesson is the lesson's own camera work: a From or Follow the ball saved for another camera doesn't reach it.
     const own = p.camera === "auto";
     const side = own ? "offense" : (p.side ?? "offense");
@@ -948,6 +916,7 @@ class Stage {
     d.side = side;
     d.follow = follow && (shot === "zoom" || shot === "eyes") ? (rider?.id ?? "") : "";
     d.goal = s.pos.map((v) => v.toFixed(1)).join(",");
+    d.marks = this.layer.summary;
     if (turnsByHand(shot)) d.drag = "1";
     else delete d.drag;
     this.kick(cut);
@@ -1038,12 +1007,13 @@ class Stage {
       o.scale.set(base[0] * k, base[1] * k, 1);
     };
     for (const mv of this.movers) size(mv.chip, 0.05, 0.45, 3.4);
-    for (const b of this.marks.children) size(b, 0.045, 0.9, 3.2);
     for (const z of this.zones.children) for (const c of z.children) if (c.userData.tag) size(c, 0.04, 0.8, 3);
+    this.layer.fit(size, (cid) => this.movers.find((mv) => mv.id === cid)?.chip);
   }
 
   dispose() {
     cancelAnimationFrame(this.raf);
+    this.layer.dispose();
     dispose(this.world);
     this.renderer.dispose();
   }
@@ -1068,7 +1038,7 @@ function dispose(root: THREE.Object3D) {
     for (const mt of mats) {
       const map = (mt as THREE.MeshBasicMaterial).map;
       // Jersey letters are shared between players and kept for the visit.
-      if (map && ![...numberCache.values()].includes(map as THREE.CanvasTexture)) map.dispose();
+      if (map && !map.userData.keep && ![...numberCache.values()].includes(map as THREE.CanvasTexture)) map.dispose();
       mt.dispose();
     }
   });
