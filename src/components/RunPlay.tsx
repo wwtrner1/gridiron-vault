@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useDialogFocus } from "../lib/dialogFocus";
 import { FieldBackground } from "../lib/field";
 import { drawOrder, MarkerDefs, NodeLayer, strokeColors } from "../lib/render";
 import { repLine, repText } from "../lib/breakdown";
 import type { FilmRep } from "../lib/breakdown";
 import { filmLinkFrom } from "../lib/filmNotes";
+import { lazyPage } from "../lib/lazyPage";
 import { usePace } from "../lib/filmView";
 import { PACES, RATES, rateLabel } from "../lib/pace";
 import type { PaceId, Rate } from "../lib/pace";
@@ -14,6 +15,9 @@ import type { Scene } from "../lib/types";
 import { Icon } from "./Icon";
 import { FilmNotes } from "./FilmNotes";
 import "../styles/filmnotes.css";
+
+// Auto Mask and the marks load the first time a coach marks up a frame, so none of it is in the first download.
+const FrameMarkup = lazyPage(() => import("./FrameMarkup"), "FrameMarkup");
 
 /**
  * Run play with video, from the Grid1ron Design canvas: the play animates
@@ -47,6 +51,7 @@ export function RunPlay({
   const [speed, setSpeed] = useState<Rate>(1);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [notesOn, setNotesOn] = useState(false);
+  const [marking, setMarking] = useState(false);
   const [videoName, setVideoName] = useState("");
   const [sync, setSync] = useState(true);
   const [linkDraft, setLinkDraft] = useState(scene.film?.link ?? "");
@@ -285,6 +290,18 @@ export function RunPlay({
                 Mark the snap here
               </button>
             )}
+            {videoUrl && (
+              <button
+                type="button"
+                className="btn btn-outline-dark"
+                onClick={() => {
+                  pause();
+                  setMarking(true);
+                }}
+              >
+                Mark up this frame
+              </button>
+            )}
           </div>
           <p className="rp-note">
             {videoUrl
@@ -359,6 +376,11 @@ export function RunPlay({
           )}
         </div>
       </div>
+      {marking && video.current && (
+        <Suspense fallback={null}>
+          <FrameMarkup video={video.current} name={name} onClose={() => setMarking(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }
