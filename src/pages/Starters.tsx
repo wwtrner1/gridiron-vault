@@ -16,6 +16,7 @@ import { store, useStore } from "../lib/store";
 import { useToast } from "../lib/toast";
 import { uid } from "../lib/types";
 import type { Scene, StoredPlay } from "../lib/types";
+import { useScreenState } from "../lib/screenMemory";
 
 // PDF, PNG and PowerPoint code (jsPDF, svg2pdf, pptxgenjs and the print renderer) downloads when the coach opens Export.
 const ExportDialog = lazyPage(() => import("../components/ExportDialog"), "ExportDialog");
@@ -57,9 +58,9 @@ export function Starters() {
   const toast = useToast();
   const navigate = useNavigate();
   const plays = useStore((s) => s.plays);
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState("all");
-  const [formation, setFormation] = useState("all");
+  const [query, setQuery] = useScreenState<string>("/starters:query", "");
+  const [type, setType] = useScreenState<string>("/starters:type", "all");
+  const [formation, setFormation] = useScreenState<string>("/starters:formation", "all");
   const [picked, setPicked] = useState<number[]>([]);
   const [preview, setPreview] = useState<StarterSpec | null>(null);
   const [exporting, setExporting] = useState(false);

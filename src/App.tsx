@@ -1,5 +1,5 @@
-import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
-import { Suspense, useEffect, useState } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigationType, useParams } from "react-router-dom";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ToastProvider } from "./lib/toast";
 import { GriddyProvider } from "./components/Griddy";
 import { CarryOver } from "./components/CarryOver";
@@ -19,6 +19,7 @@ import { useFreePrint } from "./lib/guard";
 import { useTier } from "./lib/tier";
 import { notePage } from "./lib/lastPage";
 import { useVisitCounter } from "./lib/visits";
+import { noteScreen, rememberScroll, savedScroll, screenKey, scrollWhenReady, takeMemory } from "./lib/screenMemory";
 import { COMING_SOON, ComingSoon } from "./pages/ComingSoon";
 import { TourProvider } from "./components/Tour";
 import { lazyPage, PageLoading, warmPages, warmPart } from "./lib/lazyPage";
@@ -109,17 +110,72 @@ function GameDayMoved() {
 }
 
 function RouteChrome() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const navType = useNavigationType();
   const [spoken, setSpoken] = useState("");
+  const screen = useRef<string | null>(null);
   useVisitCounter();
+  // Before anything is painted: switch the scroll memory to this screen (so the page getting
+  // shorter as the last one is swapped out can't be written down as where it was left) and put
+  // the page where it belongs. A screen the coach asked to come back to (a Recent chip, the
+  // Designer's Go to) or reached with the Back button returns scrolled where it was left;
+  // everything else opens at the top.
+  useLayoutEffect(() => {
+    const mine = screenKey(pathname);
+    screen.current = mine;
+    if (pathname.startsWith("/build")) return;
+    const back = mine ? takeMemory(mine) || navType === "POP" : false;
+    const y = mine && back ? savedScroll(mine) : 0;
+    if (y > 0) return scrollWhenReady(y);
+    window.scrollTo(0, 0);
+  }, [pathname, navType]);
   useEffect(() => {
     notePage(pathname);
     const key = pathname.startsWith("/build") ? "/build" : pathname.startsWith("/team/") ? "/team" : pathname.startsWith("/join/") ? "/join" : pathname;
     document.title = getPageMetadata(pathname).title;
     applySeo(pathname);
     setSpoken(`${NAMES[key] ?? "Page not found"} page`);
-    if (!pathname.startsWith("/build")) window.scrollTo(0, 0);
   }, [pathname]);
+  // Which screens are on the bar, and where each one was left (the window is what scrolls).
+  useEffect(() => noteScreen(pathname, search), [pathname, search]);
+  useEffect(() => {
+    let frame = 0;
+    let hold = 0;
+    let release: ReturnType<typeof setTimeout> | undefined;
+    const write = () => {
+      if (screen.current) rememberScroll(screen.current, window.scrollY);
+    };
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        if (performance.now() >= hold) write();
+      });
+    };
+    // A click or the Back button is the moment a screen is left: write down where it stood,
+    // then ignore the scroll the browser makes when the page gets shorter under the swap
+    // (it can arrive before this component learns the address changed). If nothing changed,
+    // the hold lets go a moment later and records wherever the page is.
+    const leaving = () => {
+      write();
+      hold = performance.now() + 500;
+      if (release) clearTimeout(release);
+      release = setTimeout(() => {
+        hold = 0;
+        write();
+      }, 520);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("click", leaving, true);
+    window.addEventListener("popstate", leaving, true);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("click", leaving, true);
+      window.removeEventListener("popstate", leaving, true);
+      if (frame) window.cancelAnimationFrame(frame);
+      if (release) clearTimeout(release);
+    };
+  }, []);
   return (
     <p className="sr-only" role="status" aria-live="polite">
       {spoken}

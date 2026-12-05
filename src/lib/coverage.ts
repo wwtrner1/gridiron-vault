@@ -1,7 +1,7 @@
 import { COVERAGES, FLAG_LOOKS, layoutDefense, layoutFlagDefense, layoutSeven, OFF_LINE } from "./defense";
 import type { Coverage, DefenseLayout, FlagLook, Front } from "./defense";
 import { routeWord } from "./explain";
-import { fieldInset, unitsPerYard } from "./fieldUnits";
+import { fieldInset, unitsPerYard, yardScale } from "./fieldUnits";
 import { isLineman } from "./formations";
 import { lookValue } from "./overlay";
 import { buildTimeline } from "./runPlay";
@@ -104,12 +104,8 @@ export function formatOf(scene: Scene): Format {
   return offense.length >= 6 ? "7v7" : "5v5";
 }
 
-/** Canvas units per yard, across and up the field, for a view (the whiteboard reads as the half field). */
-export function yardScale(view: FieldView): { x: number; y: number } {
-  const v = view === "blank" ? "half" : view;
-  const wide = v === "flag" ? 30 : 160 / 3;
-  return { x: (CANVAS_W - fieldInset(v) * 2) / wide, y: unitsPerYard(v) };
-}
+/** Canvas units per yard, across and up the field, for a view (lives in `fieldUnits` so Run play can use it without this file). */
+export { yardScale };
 
 export type SimDefender = { label: string; job: "rush" | "zone" | "man"; start: Point; landmark?: Point; reach?: { rx: number; ry: number }; deep?: boolean; manOf?: string; lineman?: boolean };
 
