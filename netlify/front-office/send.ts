@@ -46,7 +46,7 @@ export async function sendEmails(to: string[], subject: string, text: string, re
  * "off" when email isn't set up, "failed" when Resend refuses, can't be reached or is slow, so a notice can never
  * break the request that caused it. `idempotencyKey` makes Resend itself drop a repeat of the same notice.
  */
-export async function sendNotice(opts: { from: string; to: string[]; subject: string; text: string; idempotencyKey?: string; timeoutMs?: number }): Promise<"sent" | "off" | "failed"> {
+export async function sendNotice(opts: { from: string; to: string[]; subject: string; text: string; replyTo?: string; idempotencyKey?: string; timeoutMs?: number }): Promise<"sent" | "off" | "failed"> {
   const key = env("RESEND_API_KEY");
   if (!key || !opts.from || !opts.to.length) return "off";
   // A plain timer rather than AbortSignal.timeout: it is cleared the moment the answer comes, and it holds the function
@@ -61,7 +61,7 @@ export async function sendNotice(opts: { from: string; to: string[]; subject: st
         "Content-Type": "application/json",
         ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : {}),
       },
-      body: JSON.stringify({ from: opts.from, to: opts.to, subject: opts.subject, text: opts.text }),
+      body: JSON.stringify({ from: opts.from, to: opts.to, subject: opts.subject, text: opts.text, ...(opts.replyTo ? { reply_to: opts.replyTo } : {}) }),
       signal: stop.signal,
     });
     if (!res.ok) {

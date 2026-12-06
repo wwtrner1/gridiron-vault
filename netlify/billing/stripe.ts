@@ -2,7 +2,7 @@ import Stripe from "stripe";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { foundingSeats, profiles } from "../../db/schema.js";
-import { FOUNDING_SEATS, type TierId } from "../../src/lib/plan.js";
+import { firstChargeAt, FOUNDING_SEATS, type TierId } from "../../src/lib/plan.js";
 
 /**
  * Billing through Stripe: Checkout to pay, a pause for the off-season, the customer portal to cancel or change a card, and a
@@ -55,9 +55,12 @@ export async function startCheckout(me: Who, offer: string): Promise<{ url: stri
   const price = prices()[offer as OfferKey];
   if (!billingOn() || !price) return { error: "Billing isn't open yet. Your trial and your plays are safe." };
   const [row] = await db
-    .select({ plan: profiles.plan, customer: profiles.stripeCustomerId, sub: profiles.stripeSubscriptionId })
+    .select({ plan: profiles.plan, customer: profiles.stripeCustomerId, sub: profiles.stripeSubscriptionId, trialEndsAt: profiles.trialEndsAt })
     .from(profiles)
     .where(eq(profiles.id, me.id));
+  // Picking a plan during the trial keeps the days left: the subscription starts on a Stripe trial that ends with ours
+  // (see firstChargeAt), so the card is taken now and first charged then. A Season Pass is paid now and starts then.
+  const trialEnd = row?.plan === "trial" && row.trialEndsAt && row.trialEndsAt.getTime() > Date.now() ? firstChargeAt(row.trialEndsAt) : null;
   // The founding rate goes to the first FOUNDING_SEATS coaches on Head Coach. A coach who already holds a spot (and
   // stopped paying since) can take it again; nobody else once every spot is taken. Two coaches paying for the last spot
   // at the same moment can both get it: one over is kinder than refusing someone mid-payment.
@@ -76,7 +79,15 @@ export async function startCheckout(me: Who, offer: string): Promise<{ url: stri
     ...(row?.customer ? { customer: row.customer } : { customer_email: me.email }),
     metadata: { userId: me.id, offer },
     // Flexible billing mode is Stripe's recommended default for new subscriptions (accurate proration, new Billing features).
-    ...(offer === "season" ? {} : { subscription_data: { metadata: { userId: me.id, offer }, billing_mode: { type: "flexible" as const } } }),
+    ...(offer === "season"
+      ? {}
+      : {
+          subscription_data: {
+            metadata: { userId: me.id, offer },
+            billing_mode: { type: "flexible" as const },
+            ...(trialEnd ? { trial_end: Math.floor(trialEnd.getTime() / 1000) } : {}),
+          },
+        }),
     allow_promotion_codes: true,
     // Stripe Tax works out the tax from the coach's address; it only charges where a registration is added in the Dashboard.
     automatic_tax: { enabled: true },
@@ -104,6 +115,10 @@ const PAYING = new Set(["active", "trialing"]);
 /** When a paused subscription starts charging again, or null when it isn't paused. */
 const resumesAt = (sub: Stripe.Subscription) => (sub.pause_collection ? (sub.pause_collection.resumes_at ? new Date(sub.pause_collection.resumes_at * 1000) : new Date("2100-01-01T00:00:00Z")) : null);
 
+/** A subscription that ended inside its free trial, so it was never charged (Stripe's trial invoice is $0). */
+const neverCharged = (sub: Stripe.Subscription) =>
+  (sub.status === "canceled" || sub.status === "incomplete_expired") && Boolean(sub.trial_end) && Boolean(sub.canceled_at) && sub.canceled_at! <= sub.trial_end!;
+
 async function applySubscription(sub: Stripe.Subscription) {
   const customer = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   const offer = offerOfPrice(sub.items.data[0]?.price.id);
@@ -112,14 +127,19 @@ async function applySubscription(sub: Stripe.Subscription) {
   // A failed payment: Sideline now, but the subscription is kept so the coach can fix the card and get the plan straight back.
   const failed = !live && !paused && (sub.status === "past_due" || sub.status === "unpaid");
   const [row] = await db
-    .select({ id: profiles.id, planEndsAt: profiles.planEndsAt, paymentFailedAt: profiles.paymentFailedAt })
+    .select({ id: profiles.id, planEndsAt: profiles.planEndsAt, paymentFailedAt: profiles.paymentFailedAt, trialEndsAt: profiles.trialEndsAt })
     .from(profiles)
     .where(eq(profiles.stripeCustomerId, customer));
   if (!row) return;
-  // A paid founding subscription takes one of the founding spots for good (a later cancel doesn't give it back).
+  // A founding subscription takes one of the founding spots for good once it is paid, or the moment a trial coach locks
+  // it in (a later cancel doesn't give it back). The one exception: a coach who locked it in during the trial and
+  // cancelled before the first charge never paid, so that spot goes back to the next coach.
   if (live && offer === "founding") await db.insert(foundingSeats).values({ userId: row.id }).onConflictDoNothing();
+  if (offer === "founding" && neverCharged(sub)) await db.delete(foundingSeats).where(eq(foundingSeats.userId, row.id));
   // A season pass paid earlier still counts after a subscription ends or while it is paused.
   const season = row.planEndsAt && row.planEndsAt.getTime() > Date.now();
+  // Cancelled inside the free trial it was started in: the coach goes back to the trial days they had left.
+  const backToTrial = !live && neverCharged(sub) && row.trialEndsAt && row.trialEndsAt.getTime() > Date.now();
   await db
     .update(profiles)
     .set(
@@ -130,7 +150,7 @@ async function applySubscription(sub: Stripe.Subscription) {
             { plan: season ? "solo" : "free", stripeSubscriptionId: sub.id, pausedUntil: paused, paymentFailedAt: null }
           : failed
             ? { plan: season ? "solo" : "free", stripeSubscriptionId: sub.id, pausedUntil: null, paymentFailedAt: row.paymentFailedAt ?? new Date() }
-            : { plan: season ? "solo" : "free", stripeSubscriptionId: null, pausedUntil: null, paymentFailedAt: null },
+            : { plan: season ? "solo" : backToTrial ? "trial" : "free", stripeSubscriptionId: null, pausedUntil: null, paymentFailedAt: null },
     )
     .where(eq(profiles.stripeCustomerId, customer));
 }
@@ -189,8 +209,10 @@ async function applyCheckout(s: Stripe.Checkout.Session) {
   } else {
     // A one-time pass: four months from today, or from the end of one already running. It opens Head Coach, but never
     // steps down a coach whose running subscription is on a bigger plan.
-    const [row] = await db.select({ plan: profiles.plan, planEndsAt: profiles.planEndsAt }).from(profiles).where(eq(profiles.id, userId));
-    const from = row?.planEndsAt && row.planEndsAt.getTime() > Date.now() ? row.planEndsAt : new Date();
+    // Bought during the trial, the pass starts when the trial ends, so the days left aren't lost.
+    const [row] = await db.select({ plan: profiles.plan, planEndsAt: profiles.planEndsAt, trialEndsAt: profiles.trialEndsAt }).from(profiles).where(eq(profiles.id, userId));
+    const trialLeft = row?.plan === "trial" && row.trialEndsAt && row.trialEndsAt.getTime() > Date.now() ? row.trialEndsAt : null;
+    const from = row?.planEndsAt && row.planEndsAt.getTime() > Date.now() ? row.planEndsAt : (trialLeft ?? new Date());
     const end = new Date(from);
     end.setMonth(end.getMonth() + SEASON_MONTHS);
     await db
