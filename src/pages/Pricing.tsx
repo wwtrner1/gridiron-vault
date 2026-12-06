@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Icon } from "../components/Icon";
 import { MarketingFooter, MarketingNav } from "../components/Marketing";
-import { CREATE_ACCOUNT_PATH, OFFERS, PUBLIC_TIERS, TIERS, TRIAL_DAYS, TRIAL_WORDS, plusTax } from "../lib/plan";
+import { CREATE_ACCOUNT_PATH, OFFERS, PUBLIC_TIERS, TIERS, TRIAL_DAYS, TRIAL_WORDS, firstChargeAt, plusTax } from "../lib/plan";
 import type { TierId } from "../lib/plan";
 import { useAuth } from "../lib/auth";
-import { choosePlan, goToBilling, useBilling, useTier } from "../lib/tier";
+import { choosePlan, goToBilling, useBilling, useTier, useTrialEnd } from "../lib/tier";
 import { api, coachError } from "../lib/api";
 import { useToast } from "../lib/toast";
 import "../styles/home.css";
@@ -99,8 +99,12 @@ const FAQ = [
 /** The offer on each card below the plans, by its id in OFFERS. */
 const OFFER_KEY: Record<string, string> = { season: "season", yearly: "solo_year", "staff-yearly": "crew_year", "program-yearly": "program_year", founding: "founding" };
 
+/** "Thursday, Dec 10" in the coach's own time zone. */
+const dayOf = (d: Date) => d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+
 export function Pricing() {
   const tier = useTier();
+  const trialEnd = useTrialEnd();
   const toast = useToast();
   const { account } = useAuth();
   const billing = useBilling();
@@ -182,7 +186,14 @@ export function Pricing() {
           <p className="price-note" role="note">
             <Icon name="sparkle" size={16} />
             <span>
-              {billing || !account ? (
+              {billing && tier.id === "trial" && trialEnd ? (
+                <>
+                  You are on the <b>Head Coach trial</b> until {dayOf(trialEnd)}. Pick a plan now and keep every trial day: your
+                  first charge is on <b data-first-charge>{dayOf(firstChargeAt(trialEnd))}</b>, and you can cancel before then from
+                  your account page. If you don&apos;t pick one, you keep Sideline, free, and every play stays. Prices are in US
+                  dollars, and sales tax is added at checkout where your state charges it.
+                </>
+              ) : billing || !account ? (
                 <>
                   {TRIAL_WORDS.long} Prices are in US dollars, and sales tax is added at checkout where your state charges it. Payments are handled by
                   Stripe, so we never see your card. Cancel any time from your account page and keep access until the period you paid
@@ -229,13 +240,27 @@ export function Pricing() {
                 {t.featured && <span className="home-plan-flag">Most coaches pick this</span>}
                 <h3>{t.name}</h3>
                 <p>{t.blurb}</p>
-                <div className="home-plan-price">
-                  <b>{t.price}</b>
-                  <small>
-                    {t.cadence}
-                    {plusTax(t.price)}
-                  </small>
-                </div>
+                {/* While founding spots are left, Choose Head Coach opens the founding rate, so the card shows the price it charges. */}
+                {t.id === "solo" && foundingOpen && founding ? (
+                  <div className="home-plan-price is-founding" data-founding-price>
+                    <b>$9</b>
+                    <s aria-label={`regular price ${t.price}`}>{t.price}</s>
+                    <small>
+                      a month for life{plusTax("$9")}
+                      <span className="price-founding-card">
+                        Founding rate: {founding.left} of {founding.total} spots left
+                      </span>
+                    </small>
+                  </div>
+                ) : (
+                  <div className="home-plan-price">
+                    <b>{t.price}</b>
+                    <small>
+                      {t.cadence}
+                      {plusTax(t.price)}
+                    </small>
+                  </div>
+                )}
                 <ul className="price-perks">
                   {[t.seats, ...t.perks].map((p) => (
                     <li key={p}>

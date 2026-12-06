@@ -12,7 +12,7 @@ import "../styles/legal.css";
  * players-and-kids section, which covers minors' roster data) before relying on them.
  */
 
-const UPDATED = "November 26, 2026";
+const UPDATED = "December 6, 2026";
 /** The company behind GridIronVault, exactly as filed with the Tennessee Secretary of State. */
 const COMPANY = "Vaultline Sports LLC";
 
@@ -124,6 +124,11 @@ export function Privacy() {
           and we'll remove it.
         </li>
         <li>
+          <b>Trial reminders:</b> if you're on the free Head Coach trial, we email you twice before it ends, a few days
+          before and on its last day, at the address on your account, to say when it ends and what happens next. Nothing
+          else about you goes in them, and they stop once you pick a plan or the trial ends.
+        </li>
+        <li>
           <b>Your work:</b> plays, playbooks and Call Sheets you save to your account, and while you're signed in your own drills, starred drills and practice script.
         </li>
         <li>
@@ -163,8 +168,8 @@ export function Privacy() {
           <b>Netlify</b> hosts the site and stores accounts, plays, team information and feedback.
         </li>
         <li>
-          <b>Resend</b> delivers the emails GridIronVault sends itself: the new-account notice to our team and, when a team's
-          coaches use it, team announcements to families.
+          <b>Resend</b> delivers the emails GridIronVault sends itself: the new-account notice to our team, the two trial
+          reminders to you and, when a team's coaches use it, team announcements to families.
         </li>
         <li>
           <b>Twilio</b> sends team texts.
@@ -322,6 +327,11 @@ export function Terms() {
         <li>
           Monthly and yearly plans renew until you cancel. Cancel any time from Your account; you keep the plan until the
           end of the period you paid for. A Season Pass is paid once and does not renew.
+        </li>
+        <li>
+          Picking a plan during the free trial keeps the days left. A monthly or yearly plan takes your card at Checkout and
+          first charges it when the trial ends (or two days after you pick it, if the trial ends sooner than that); cancel
+          before then and nothing is charged. A Season Pass is paid at Checkout and its four months start when the trial ends.
         </li>
       </ul>
 

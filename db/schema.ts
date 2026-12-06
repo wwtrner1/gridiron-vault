@@ -43,6 +43,10 @@ export const profiles = pgTable("profiles", {
   suspendedReason: text("suspended_reason").notNull().default(""),
   /** Retired with the phone codes (2026-11-22): the owner's per-coach "skip the phone code" switch. No longer read or written. */
   phoneSkipAt: timestamp("phone_skip_at"),
+  /** When the "your trial ends in a few days" email went (netlify/billing/trialReminders.ts). Set before the send, so it goes once. */
+  trialSoonEmailAt: timestamp("trial_soon_email_at"),
+  /** When the "your trial ends today" email went. */
+  trialLastEmailAt: timestamp("trial_last_email_at"),
 });
 
 /**

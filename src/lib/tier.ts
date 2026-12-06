@@ -47,6 +47,12 @@ export function useTrialDays(): number | null {
   return trialEnds === null ? null : Math.max(0, Math.ceil((trialEnds - Date.now()) / 86_400_000));
 }
 
+/** When the account's Head Coach trial ends, or null when it isn't on one. */
+export function useTrialEnd(): Date | null {
+  useSyncExternalStore(tierStore.subscribe, tierStore.get, () => "free" as TierId);
+  return trialEnds === null ? null : new Date(trialEnds);
+}
+
 export function useTier(): Tier {
   const id = useSyncExternalStore(tierStore.subscribe, tierStore.get, () => "free" as TierId);
   return tierFor(id);
