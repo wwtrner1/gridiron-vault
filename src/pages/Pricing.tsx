@@ -284,12 +284,13 @@ export function Pricing() {
               </article>
             ))}
           </div>
-          {/* Yearly rates and the Season Pass sit behind one closed row so the page opens on four prices, not nine. Founding is listed only while spots are left (the strip above says how many). */}
+          {/* Yearly rates and the Season Pass sit behind one closed row so the page opens on four prices, not nine. Founding is listed only while spots are left (the strip above says how many), and Head Coach yearly only once they are gone. */}
           <div className="faq price-more">
             <details name="pricing-offers">
               <summary>Yearly rates, the Season Pass and other ways to pay</summary>
               <div className="price-offers">
-            {OFFERS.filter((o) => o.id !== "founding" || foundingOpen).map((o) => (
+            {/* While founding spots are left, $9 a month for life is the Head Coach deal, so the $99 yearly plan (about $8 a month) waits until they're gone (Wes 2026-12-06: "Hide yearly for now"). */}
+            {OFFERS.filter((o) => (o.id === "founding" ? foundingOpen : o.id === "yearly" ? !foundingOpen : true)).map((o) => (
               <article className={`price-offer${o.highlight ? " is-highlight" : ""}`} key={o.id}>
                 <h3>{o.name}</h3>
                 <div className="home-plan-price">

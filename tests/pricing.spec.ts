@@ -60,9 +60,10 @@ test("the founding rate shows its spots left while any are left, and a signed-in
   // Signed out there's nothing to buy yet: the trial strip above carries the Create account button.
   await expect(strip.getByRole("button")).toHaveCount(0);
   await page.locator("details[name='pricing-offers'] summary").click();
-  await expect(page.locator(".price-offer h3")).toHaveText(["Season Pass", "Head Coach yearly", "Staff yearly", "Program yearly", "Founding coaches"]);
+  // While spots are left, $9 a month is the Head Coach deal: the $99 yearly plan is hidden until they're gone.
+  await expect(page.locator(".price-offer h3")).toHaveText(["Season Pass", "Staff yearly", "Program yearly", "Founding coaches"]);
 
-  // Every spot taken: neither the strip nor the offer shows, and the card is back to $12.
+  // Every spot taken: neither the strip nor the offer shows, the card is back to $12, and Head Coach yearly is back.
   left = 0;
   await page.reload();
   await expect(page.locator(".home-plan")).toHaveCount(4);
