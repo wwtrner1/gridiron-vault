@@ -51,16 +51,25 @@ test("the founding rate shows its spots left while any are left, and a signed-in
   const strip = page.locator(".price-founding");
   await expect(strip).toContainText("the first 50 coaches on Head Coach pay $9 a month for life.");
   await expect(strip).toContainText("37 of 50 spots left.");
+  // The Head Coach card shows the price Choose Head Coach charges while spots are left: $9, the regular $12 struck out.
+  const headCoach = page.locator(".home-plan").filter({ has: page.getByRole("heading", { name: "Head Coach" }) });
+  await expect(headCoach.locator(".home-plan-price b")).toHaveText("$9");
+  await expect(headCoach.locator(".home-plan-price s")).toHaveText("$12");
+  await expect(headCoach.locator(".home-plan-price small")).toContainText("a month for life + tax");
+  await expect(headCoach.locator(".home-plan-price small")).toContainText("Founding rate: 37 of 50 spots left");
   // Signed out there's nothing to buy yet: the trial strip above carries the Create account button.
   await expect(strip.getByRole("button")).toHaveCount(0);
   await page.locator("details[name='pricing-offers'] summary").click();
-  await expect(page.locator(".price-offer h3")).toHaveText(["Season Pass", "Head Coach yearly", "Staff yearly", "Program yearly", "Founding coaches"]);
+  // While spots are left, $9 a month is the Head Coach deal: the $99 yearly plan is hidden until they're gone.
+  await expect(page.locator(".price-offer h3")).toHaveText(["Season Pass", "Staff yearly", "Program yearly", "Founding coaches"]);
 
-  // Every spot taken: neither the strip nor the offer shows.
+  // Every spot taken: neither the strip nor the offer shows, the card is back to $12, and Head Coach yearly is back.
   left = 0;
   await page.reload();
   await expect(page.locator(".home-plan")).toHaveCount(4);
   await expect(strip).toHaveCount(0);
+  await expect(headCoach.locator(".home-plan-price b")).toHaveText("$12");
+  await expect(headCoach.locator(".home-plan-price s")).toHaveCount(0);
   await page.locator("details[name='pricing-offers'] summary").click();
   await expect(page.locator(".price-offer h3")).toHaveText(["Season Pass", "Head Coach yearly", "Staff yearly", "Program yearly"]);
 
@@ -164,4 +173,22 @@ test("with billing open, a plan button goes to Stripe Checkout and the offers sh
   await page.getByRole("button", { name: "Choose Head Coach" }).click();
   await expect(page).toHaveURL(/\/account\?billing=checkout-mock/);
   expect(offers).toEqual(["solo_month"]);
+});
+
+test("on the trial with billing open, the note says the first charge waits for the trial to end", async ({ page, context }) => {
+  const ends = new Date(Date.now() + 5 * 86_400_000).toISOString();
+  await onSideline(context);
+  await signIn(context, async (route, path, method) => {
+    if (path === "me" && method === "GET") {
+      await route.fulfill({ json: { user: { id: "u1", email: "coach@example.com", name: "Coach" }, plan: "trial", trialEndsAt: ends, billing: true } });
+      return true;
+    }
+  });
+  await page.goto("/pricing");
+  const note = page.getByRole("note");
+  await expect(note).toContainText("You are on the Head Coach trial until");
+  await expect(note).toContainText("Pick a plan now and keep every trial day");
+  // Five days out, the first charge is the trial's own last day, in the coach's time zone.
+  const day = await page.evaluate((iso) => new Date(iso).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }), ends);
+  await expect(note.locator("[data-first-charge]")).toHaveText(day);
 });
