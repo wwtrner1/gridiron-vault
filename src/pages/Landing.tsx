@@ -6,6 +6,7 @@ import { CREATE_ACCOUNT_PATH, PUBLIC_TIERS, TRIAL_WORDS, plusTax } from "../lib/
 import { useTier } from "../lib/tier";
 import { lazyPage } from "../lib/lazyPage";
 import type { Watch } from "./home/tools";
+import { FounderNote, ProofBand, Testimonials } from "./home/TrustProof";
 import "../styles/home.css";
 
 // The featured tools, the camera gallery and the every-tool grid (with the clip list they draw from) are all below the
@@ -307,6 +308,8 @@ export function Landing() {
           </ul>
         </section>
 
+        <ProofBand />
+
         <ToolsReel />
 
         <Suspense fallback={<div className="home-lazy" aria-hidden="true" />}>
@@ -368,6 +371,8 @@ export function Landing() {
           </div>
         </section>
 
+        <Testimonials />
+
         <section className="home-cta" aria-labelledby="cta-h">
           <h2 id="cta-h">
             Your first play is about <span>ninety seconds away.</span>
@@ -382,6 +387,8 @@ export function Landing() {
             </Link>
           </div>
         </section>
+
+        <FounderNote />
       </main>
 
       {watch && (
