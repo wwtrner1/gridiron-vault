@@ -1,0 +1,41 @@
+# HeyCatch short links: one-character paths redirect to the home page with UTM tags,
+# so a link such as gridiron-vault.com/x in a social bio is counted by its platform.
+# Letters in the platform list carry utm_source; every other letter and digit carries
+# only the campaign and its own character. Keep out of the way of real routes: none of
+# the app's screens is a single character.
+/a  /?utm_campaign=heycatch&utm_content=a  302
+/b  /?utm_campaign=heycatch&utm_content=b  302
+/c  /?utm_campaign=heycatch&utm_content=c  302
+/d  /?utm_campaign=heycatch&utm_content=d  302
+/e  /?utm_campaign=heycatch&utm_content=e  302
+/f  /?utm_source=facebook&utm_campaign=heycatch&utm_content=f  302
+/g  /?utm_campaign=heycatch&utm_content=g  302
+/h  /?utm_source=threads&utm_campaign=heycatch&utm_content=h  302
+/i  /?utm_source=instagram&utm_campaign=heycatch&utm_content=i  302
+/j  /?utm_campaign=heycatch&utm_content=j  302
+/k  /?utm_campaign=heycatch&utm_content=k  302
+/l  /?utm_source=linkedin&utm_campaign=heycatch&utm_content=l  302
+/m  /?utm_campaign=heycatch&utm_content=m  302
+/n  /?utm_campaign=heycatch&utm_content=n  302
+/o  /?utm_campaign=heycatch&utm_content=o  302
+/p  /?utm_source=pinterest&utm_campaign=heycatch&utm_content=p  302
+/q  /?utm_campaign=heycatch&utm_content=q  302
+/r  /?utm_source=reddit&utm_campaign=heycatch&utm_content=r  302
+/s  /?utm_campaign=heycatch&utm_content=s  302
+/t  /?utm_source=tiktok&utm_campaign=heycatch&utm_content=t  302
+/u  /?utm_campaign=heycatch&utm_content=u  302
+/v  /?utm_campaign=heycatch&utm_content=v  302
+/w  /?utm_campaign=heycatch&utm_content=w  302
+/x  /?utm_source=x&utm_campaign=heycatch&utm_content=x  302
+/y  /?utm_source=youtube&utm_campaign=heycatch&utm_content=y  302
+/z  /?utm_campaign=heycatch&utm_content=z  302
+/0  /?utm_campaign=heycatch&utm_content=0  302
+/1  /?utm_campaign=heycatch&utm_content=1  302
+/2  /?utm_campaign=heycatch&utm_content=2  302
+/3  /?utm_campaign=heycatch&utm_content=3  302
+/4  /?utm_campaign=heycatch&utm_content=4  302
+/5  /?utm_campaign=heycatch&utm_content=5  302
+/6  /?utm_campaign=heycatch&utm_content=6  302
+/7  /?utm_campaign=heycatch&utm_content=7  302
+/8  /?utm_campaign=heycatch&utm_content=8  302
+/9  /?utm_campaign=heycatch&utm_content=9  302

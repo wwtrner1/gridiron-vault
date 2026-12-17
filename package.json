@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.135.0",
+    "@heycatch/sdk": "^0.8.6",
     "@netlify/blobs": "^10.7.13",
     "@netlify/database": "^2.0.1",
     "@netlify/identity": "^2.0.0",
