@@ -44,7 +44,143 @@
             "operatingSystem": "Any (web browser)",
             "description": "A flag football playbook studio: draw plays, organise them into playbooks, plan games on a Call Sheet, check plays against coverages and print QB wristbands.",
             "publisher": { "@id": "https://gridiron-vault.com/#org" },
-            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "description": "Sideline plan" }
+            "offers": [
+              {
+                "@type": "Offer",
+                "name": "Sideline",
+                "description": "1 coach. 8 plays in your Vault. 1 Call Sheet. Wristband + letter export, watermarked, 3 plays at a time. 5 Griddy messages a month. 5 sample starter plays.",
+                "url": "https://gridiron-vault.com/pricing",
+                "price": "0",
+                "priceCurrency": "USD",
+                "priceSpecification": {
+                  "@type": "UnitPriceSpecification",
+                  "price": "0",
+                  "priceCurrency": "USD",
+                  "valueAddedTaxIncluded": false
+                },
+                "availability": "https://schema.org/InStock"
+              },
+              {
+                "@type": "Offer",
+                "name": "Head Coach",
+                "description": "1 coach. 400 plays in your Vault. All 56 starter plays and the Ready-to-Go playbook. Every drawing tool and mode. Clean 300-DPI export and print. Wristband sheets at 6, 8 or 10 per card. Share links for parents and players.",
+                "url": "https://gridiron-vault.com/pricing",
+                "price": "12",
+                "priceCurrency": "USD",
+                "priceSpecification": {
+                  "@type": "UnitPriceSpecification",
+                  "price": "12",
+                  "priceCurrency": "USD",
+                  "valueAddedTaxIncluded": false,
+                  "referenceQuantity": {
+                    "@type": "QuantitativeValue",
+                    "value": 1,
+                    "unitCode": "MON"
+                  }
+                },
+                "availability": "https://schema.org/InStock"
+              },
+              {
+                "@type": "Offer",
+                "name": "Staff",
+                "description": "Up to 3 coaches. 3 seats on one shared playbook. Everything in Head Coach. 600-DPI print for booklets. Practice-plan and install exports. Draw together: your 3 coaches edit one play at the same time. Front Office: hand master playbooks to your 3 coaches.",
+                "url": "https://gridiron-vault.com/pricing",
+                "price": "29",
+                "priceCurrency": "USD",
+                "priceSpecification": {
+                  "@type": "UnitPriceSpecification",
+                  "price": "29",
+                  "priceCurrency": "USD",
+                  "valueAddedTaxIncluded": false,
+                  "referenceQuantity": {
+                    "@type": "QuantitativeValue",
+                    "value": 1,
+                    "unitCode": "MON"
+                  }
+                },
+                "availability": "https://schema.org/InStock"
+              },
+              {
+                "@type": "Offer",
+                "name": "Program",
+                "description": "Up to 15 coaches. 15 seats and shared team Vaults. Front Office: league-wide master playbooks. Bulk wristband runs for every team. Priority support during the season.",
+                "url": "https://gridiron-vault.com/pricing",
+                "price": "79",
+                "priceCurrency": "USD",
+                "priceSpecification": {
+                  "@type": "UnitPriceSpecification",
+                  "price": "79",
+                  "priceCurrency": "USD",
+                  "valueAddedTaxIncluded": false,
+                  "referenceQuantity": {
+                    "@type": "QuantitativeValue",
+                    "value": 1,
+                    "unitCode": "MON"
+                  }
+                },
+                "availability": "https://schema.org/InStock"
+              },
+              {
+                "@type": "Offer",
+                "name": "Season Pass",
+                "description": "Head Coach for one season. Pay once — it does not renew.",
+                "url": "https://gridiron-vault.com/pricing",
+                "price": "29",
+                "priceCurrency": "USD",
+                "priceSpecification": {
+                  "@type": "UnitPriceSpecification",
+                  "price": "29",
+                  "priceCurrency": "USD",
+                  "valueAddedTaxIncluded": false
+                },
+                "availability": "https://schema.org/InStock",
+                "eligibleDuration": {
+                  "@type": "QuantitativeValue",
+                  "value": 4,
+                  "unitCode": "MON"
+                }
+              },
+              {
+                "@type": "Offer",
+                "name": "Staff yearly",
+                "description": "Staff seats for the whole coaching staff, billed once a year.",
+                "url": "https://gridiron-vault.com/pricing",
+                "price": "249",
+                "priceCurrency": "USD",
+                "priceSpecification": {
+                  "@type": "UnitPriceSpecification",
+                  "price": "249",
+                  "priceCurrency": "USD",
+                  "valueAddedTaxIncluded": false,
+                  "referenceQuantity": {
+                    "@type": "QuantitativeValue",
+                    "value": 1,
+                    "unitCode": "ANN"
+                  }
+                },
+                "availability": "https://schema.org/InStock"
+              },
+              {
+                "@type": "Offer",
+                "name": "Program yearly",
+                "description": "Program seats and Front Office for a league or club, billed once a year.",
+                "url": "https://gridiron-vault.com/pricing",
+                "price": "699",
+                "priceCurrency": "USD",
+                "priceSpecification": {
+                  "@type": "UnitPriceSpecification",
+                  "price": "699",
+                  "priceCurrency": "USD",
+                  "valueAddedTaxIncluded": false,
+                  "referenceQuantity": {
+                    "@type": "QuantitativeValue",
+                    "value": 1,
+                    "unitCode": "ANN"
+                  }
+                },
+                "availability": "https://schema.org/InStock"
+              }
+            ]
           }
         ]
       }
