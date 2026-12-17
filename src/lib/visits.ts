@@ -15,7 +15,7 @@ const SID_KEY = "grid1ronvault.visit.v1";
 /** Set on a browser's first visit; only its presence is sent ("been here before"), never its value. */
 const SEEN_KEY = "grid1ronvault.seen.v1";
 
-const optedOut = () => {
+export const optedOut = () => {
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
   return nav.doNotTrack === "1" || nav.globalPrivacyControl === true;
 };
