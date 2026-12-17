@@ -39,6 +39,8 @@ Prices are in US dollars and do not include sales tax. Full comparison table and
 - [Beat the blitz](https://gridiron-vault.com/guides/beat-the-blitz-flag-football/): how to beat the blitz and Cover 0.
 - [Install plan](https://gridiron-vault.com/guides/flag-football-install-plan/): 8 practices from first install to game one.
 - [Glossary](https://gridiron-vault.com/guides/flag-football-glossary/): 36 terms every coach should know.
+- [GridIronVault vs Football Play Card](https://gridiron-vault.com/guides/gridironvault-vs-football-play-card/): prices and features side by side, with what Football Play Card does better.
+- [GridIronVault vs FirstDown PlayBook](https://gridiron-vault.com/guides/gridironvault-vs-firstdown-playbook/): prices and features side by side, with what FirstDown PlayBook does better.
 
 ## Company and support
 
