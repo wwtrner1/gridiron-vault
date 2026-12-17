@@ -44,6 +44,10 @@ test("the home page's nav, hero, plans and footer link where they say, every gui
   await expect(hero.getByRole("link", { name: "Start drawing — it is free" })).toHaveAttribute("href", "/build");
   await expect(hero.getByRole("link", { name: "Browse the starter plays" })).toHaveAttribute("href", "/starters");
   await expect(hero.getByRole("link", { name: "Watch the 20-second tour" })).toHaveAttribute("href", "/#reel");
+  // The coverage check leads: the claim sits above the h1, and the lede's second sentence is the check.
+  await expect(hero.locator(".home-hero-claim")).toHaveText("For flag coaches: every pass play tested against Cover 1, 2, 3 and man");
+  expect(await hero.locator(".home-hero-claim, #hero-h").evaluateAll((els) => els.map((e) => e.id || e.className))).toEqual(["home-hero-claim", "hero-h"]);
+  await expect(hero.locator(".home-hero-lede")).toContainText(/football\. Run the Coverage check on any pass play/);
   // The first screen says what a new account gets, and its link opens the Create account tab (tests/signup-path.spec.ts).
   await expect(hero.getByRole("link", { name: "Start your 14-day trial" })).toHaveAttribute("href", "/signin?tab=up");
   await expect(page.getByRole("heading", { name: "Start free, upgrade when it earns it" })).toBeVisible();
