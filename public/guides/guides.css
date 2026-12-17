@@ -65,3 +65,27 @@ h2 { margin: 36px 0 10px; font: 700 28px/1.15 var(--display); }
 .g-card h3 { margin: 0 0 6px; font: 700 24px/1.15 var(--display); }
 .g-related { margin-top: 40px; }
 .g-related > h2 { margin-top: 0; }
+
+/* The blog (articles come from HeyCatch and are drawn by netlify/functions/blog.ts) */
+.g-posts { list-style: none; margin: 24px 0 0; padding: 0; }
+.g-posts li { margin: 0; padding: 16px 0; border-top: 1px solid var(--border); }
+.g-posts li:last-child { border-bottom: 1px solid var(--border); }
+.g-posts a { font: 700 26px/1.2 var(--display); color: var(--ink); text-decoration: none; }
+.g-posts a:hover, .g-posts a:focus-visible { color: var(--cyan-ink); text-decoration: underline; }
+.g-meta { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.g-empty { margin: 24px 0; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); color: var(--ink-3); }
+.g-toc { margin: 20px 0 28px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
+.g-toc-title { margin: 0 0 8px; font: 700 14px/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.g-toc ol { margin: 0; padding-left: 22px; }
+.g-toc li { margin: 4px 0; }
+.g-toc a { color: var(--cyan-ink); }
+.g-prose h2 { scroll-margin-top: 16px; }
+.g-prose h3 { margin: 24px 0 8px; font: 700 22px/1.2 var(--display); }
+.g-prose h4 { margin: 20px 0 6px; font-size: 1.05rem; }
+.g-prose ol { padding-left: 22px; }
+.g-prose li { margin: 4px 0; }
+.g-prose blockquote { margin: 16px 0; padding: 4px 16px; border-left: 4px solid var(--cyan); color: var(--ink-3); }
+.g-prose pre { overflow-x: auto; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); font-size: 14px; }
+.g-prose code { font-size: .92em; }
+.g-prose a { color: var(--cyan-ink); }
+.g-prose th[scope="row"] { font-weight: 700; color: var(--ink); }
