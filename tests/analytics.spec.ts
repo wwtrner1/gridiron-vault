@@ -11,7 +11,12 @@ import { quiet, signIn } from "./helpers";
  */
 test.beforeEach(async ({ context }) => {
   await quiet(context);
-  await context.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
+  await context.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false });
+    // Playwright's headless shell (what CI runs) lists "HeadlessChrome" in userAgentData.brands, which the SDK
+    // also reads as a bot. Firefox and Safari have no such list, so hiding it is a browser a coach could have.
+    Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => undefined });
+  });
 });
 // The SDK also drops events from a browser that calls itself headless.
 test.use({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" });
