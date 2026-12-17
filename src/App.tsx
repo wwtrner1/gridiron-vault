@@ -46,6 +46,7 @@ const Starters = lazyPage(() => import("./pages/Starters"), "Starters");
 const Account = lazyPage(() => import("./pages/Account"), "Account");
 const SignIn = lazyPage(() => import("./pages/SignIn"), "SignIn");
 const Help = lazyPage(() => import("./pages/Help"), "Help");
+const About = lazyPage(() => import("./pages/About"), "About");
 const Wristbands = lazyPage(() => import("./pages/Wristbands"), "Wristbands");
 const PlaybookLanguage = lazyPage(() => import("./pages/PlaybookLanguage"), "PlaybookLanguage");
 const Upload = lazyPage(() => import("./pages/Upload"), "Upload");
@@ -78,6 +79,7 @@ const NAMES: Record<string, string> = {
   "/account": "Your account",
   "/signin": "Sign in",
   "/help": "Help & feedback",
+  "/about": "About",
   "/privacy": "Privacy Policy",
   "/terms": "Terms of Use",
   "/wristbands": "Wristbands",
@@ -185,7 +187,7 @@ function RouteChrome() {
 }
 
 /** Public reading pages: the offline warm-up waits until the visitor opens a tool screen. */
-const BROWSING_ONLY = new Set(["/", "/pricing", "/privacy", "/terms"]);
+const BROWSING_ONLY = new Set(["/", "/pricing", "/privacy", "/terms", "/about"]);
 
 export function App() {
   const { pathname } = useLocation();
@@ -249,6 +251,7 @@ export function App() {
         <Route path="/account" element={<Account />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/help" element={<Help />} />
+        <Route path="/about" element={<About />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/wristbands" element={<Wristbands />} />
