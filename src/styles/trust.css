@@ -1,0 +1,107 @@
+/* ============================================================
+   Who uses and stands behind GridIronVault: the proof band under
+   "Built for", the coach quotes, the founder note and the /about card.
+   (2026-12-17, site audit D3 "Trust signals and social proof".)
+   Every piece is drawn only when it has something true to say, so
+   none of these rules ever style an empty box. Values from tokens.css.
+   ============================================================ */
+
+/* ---- Proof band: this week's real numbers, then dated mentions ---- */
+.home-proof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 40px;
+  padding: 18px clamp(18px, 3.2vw, 46px);
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+}
+.home-proof ul { display: contents; }
+.home-proof-stats li {
+  list-style: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--fs-body);
+  color: var(--ink-4);
+}
+.home-proof-stats b {
+  font-family: var(--display);
+  font-size: var(--fs-stat-number);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+.home-proof-seen { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+.home-proof-seen ul { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 0; padding: 0; }
+.home-proof-seen li { list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--fs-small); }
+.home-proof-seen a { font-family: var(--display); font-size: 18px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cyan-ink); }
+.home-proof-seen time { font-family: var(--mono); font-size: var(--fs-mono); color: var(--muted); }
+.home-proof-seen q { color: var(--ink-4); }
+
+/* ---- Coach quotes ---- */
+.home-voices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-20) clamp(18px, 3.2vw, 46px);
+  background: var(--paper);
+}
+.home-voices .home-band-head h2 { color: var(--ink); }
+.home-voices-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
+.home-voice {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-s);
+}
+.home-voice blockquote { margin: 0; }
+.home-voice blockquote p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--ink); }
+.home-voice figcaption { display: flex; align-items: center; gap: var(--space-3); }
+.home-voice figcaption img { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; }
+.home-voice figcaption span { display: flex; flex-direction: column; gap: 2px; }
+.home-voice figcaption b { font-size: var(--fs-body); color: var(--ink); }
+.home-voice figcaption small { font-size: var(--fs-small); color: var(--muted); }
+
+/* ---- Founder note under the closing call ---- */
+.home-founder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-12) clamp(18px, 3.2vw, 46px);
+  background: var(--white);
+  border-top: 1px solid var(--border);
+}
+.home-founder > img { flex: none; width: 112px; height: 112px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; border: 1px solid var(--border); }
+.home-founder > div { display: flex; flex-direction: column; gap: var(--space-3); max-width: 680px; }
+.home-founder h2 { margin: 0; font-size: 30px; line-height: var(--lh-heading-2); letter-spacing: -0.01em; text-transform: uppercase; }
+.home-founder p:not(.home-eyebrow) { margin: 0; font-size: var(--fs-lede); line-height: var(--lh-lede); color: var(--ink-4); }
+.home-founder a { color: var(--cyan-ink); text-decoration: underline; text-underline-offset: 3px; }
+.home-founder-link { font-weight: 600; }
+
+/* ---- /about ---- */
+.help-card.about-founder { flex-direction: row; align-items: flex-start; gap: var(--space-8); }
+.about-photo { flex: none; width: 160px; height: 160px; border-radius: var(--radius-lg); object-fit: cover; object-position: 50% 20%; border: 1px solid var(--border); }
+.about-text { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.about-text h2 { margin: 0; font-size: 34px; line-height: 1.05; text-transform: uppercase; }
+.about-text p:not(.home-eyebrow) { margin: 0; font-size: var(--fs-lede); line-height: var(--lh-lede); color: var(--ink-4); }
+.about-text .about-role { font-weight: 600; color: var(--ink); }
+.about-side .help-card h2 { margin: 0; font-size: 22px; text-transform: uppercase; }
+.about-side .help-card p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink-4); }
+.about-side .help-card a { color: var(--cyan-ink); text-decoration: underline; text-underline-offset: 3px; }
+.about-links { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 14.5px; }
+
+@media (max-width: 900px) {
+  .home-voices-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .home-proof { gap: 10px 24px; }
+  .home-founder { flex-direction: column; align-items: flex-start; }
+  .help-card.about-founder { flex-direction: column; }
+}
