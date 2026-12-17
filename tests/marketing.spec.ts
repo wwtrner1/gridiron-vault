@@ -22,6 +22,8 @@ const FOOTER_GUIDES = [
   "/guides/beat-the-blitz-flag-football/",
   "/guides/flag-football-install-plan/",
   "/guides/flag-football-glossary/",
+  "/guides/gridironvault-vs-football-play-card/",
+  "/guides/gridironvault-vs-firstdown-playbook/",
 ];
 const MORE_GUIDES = [
   "/guides/youth-flag-football-playbook-maker/",
@@ -212,6 +214,8 @@ const LANDING_PAGES: { path: string; h1: RegExp; diagrams: number }[] = [
   { path: "/guides/flag-football-wristband-maker/", h1: /wristband maker/i, diagrams: 0 },
   { path: "/guides/7v7-football-plays/", h1: /7-on-7 football plays/i, diagrams: 5 },
   { path: "/guides/flag-football-formations/", h1: /formations/i, diagrams: 5 },
+  { path: "/guides/gridironvault-vs-football-play-card/", h1: /GridIronVault vs Football Play Card/, diagrams: 0 },
+  { path: "/guides/gridironvault-vs-firstdown-playbook/", h1: /GridIronVault vs FirstDown PlayBook/, diagrams: 0 },
 ];
 
 test("the flag, 7-on-7 and youth pages end in the free designer, name their diagrams, match their FAQ data and fit a phone", async ({ browser }) => {
