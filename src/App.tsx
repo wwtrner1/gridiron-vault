@@ -12,6 +12,7 @@ import { BandSetupSync } from "./lib/bandSetups";
 import { TermSync } from "./lib/terms";
 import { SheetSync } from "./lib/sheetSync";
 import { AccountWatch } from "./components/AccountWatch";
+import { AnalyticsIdentity } from "./components/AnalyticsIdentity";
 import { NewPassword } from "./components/NewPassword";
 import { Landing } from "./pages/Landing";
 import { NotFound } from "./pages/NotFound";
@@ -45,6 +46,7 @@ const Starters = lazyPage(() => import("./pages/Starters"), "Starters");
 const Account = lazyPage(() => import("./pages/Account"), "Account");
 const SignIn = lazyPage(() => import("./pages/SignIn"), "SignIn");
 const Help = lazyPage(() => import("./pages/Help"), "Help");
+const About = lazyPage(() => import("./pages/About"), "About");
 const Wristbands = lazyPage(() => import("./pages/Wristbands"), "Wristbands");
 const PlaybookLanguage = lazyPage(() => import("./pages/PlaybookLanguage"), "PlaybookLanguage");
 const Upload = lazyPage(() => import("./pages/Upload"), "Upload");
@@ -77,6 +79,7 @@ const NAMES: Record<string, string> = {
   "/account": "Your account",
   "/signin": "Sign in",
   "/help": "Help & feedback",
+  "/about": "About",
   "/privacy": "Privacy Policy",
   "/terms": "Terms of Use",
   "/wristbands": "Wristbands",
@@ -184,7 +187,7 @@ function RouteChrome() {
 }
 
 /** Public reading pages: the offline warm-up waits until the visitor opens a tool screen. */
-const BROWSING_ONLY = new Set(["/", "/pricing", "/privacy", "/terms"]);
+const BROWSING_ONLY = new Set(["/", "/pricing", "/privacy", "/terms", "/about"]);
 
 export function App() {
   const { pathname } = useLocation();
@@ -229,6 +232,7 @@ export function App() {
       <TermSync />
       <SheetSync />
       <AccountWatch />
+      <AnalyticsIdentity />
       <NewPassword />
       {/* One screen failing shows a way back instead of a blank page; Griddy and the rest stay up. */}
       <ErrorBoundary resetKey={pathname}>
@@ -247,6 +251,7 @@ export function App() {
         <Route path="/account" element={<Account />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/help" element={<Help />} />
+        <Route path="/about" element={<About />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/wristbands" element={<Wristbands />} />

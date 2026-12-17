@@ -15,6 +15,7 @@ export const TITLES: Record<string, string> = {
   "/account": "Your account — GridIronVault",
   "/signin": "Sign in — GridIronVault",
   "/help": "Help & feedback — GridIronVault",
+  "/about": "About the coach behind it — GridIronVault",
   "/privacy": "Privacy Policy — GridIronVault",
   "/terms": "Terms of Use — GridIronVault",
   "/wristbands": "Wristbands — GridIronVault",
@@ -46,6 +47,8 @@ export const PUBLIC_PAGES: Record<string, string> = {
   "/tutorials":
     "How every button in GridIronVault works: guided tours and short videos for the play designer, Vault, Call Sheet, wristbands, Coverage check and Griddy.",
   "/help": "Help and feedback for GridIronVault, the flag football playbook studio. Ask a question or tell us what to build next.",
+  "/about":
+    "Who is behind GridIronVault, the flag football playbook studio: a coach, running it through Vaultline Sports LLC in Tennessee, and how to reach us.",
   "/privacy": "How GridIronVault handles coaches' and players' data.",
   "/terms": "The terms of use for GridIronVault, the flag football playbook studio.",
 };
