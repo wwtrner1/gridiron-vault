@@ -1,7 +1,7 @@
 /** Shared by the React route layout and the crawler-facing HTML response. */
 export const SITE = "https://gridiron-vault.com";
 export const SITE_NAME = "GridIronVault";
-export const SITE_DESCRIPTION = "GridIronVault is the playbook studio for anyone who loves the game of football. Design plays with real drawing tools, keep them in one searchable Vault, build your call sheet in a spreadsheet that learns your shorthand, and print anything from a quarterback wristband to a full binder page.";
+export const SITE_DESCRIPTION = "The flag football playbook studio: draw plays, check them against any coverage, and print QB wristbands. Free to start, no card.";
 
 export const TITLES: Record<string, string> = {
   "/": "GridIronVault — Flag Football Playbook Studio",

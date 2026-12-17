@@ -61,6 +61,8 @@ const FOOTER_COLUMNS: { id: string; title: string; links: [to: string, label: st
       ["/guides/beat-the-blitz-flag-football/", "Beat the blitz"],
       ["/guides/flag-football-install-plan/", "Install plan: 8 practices"],
       ["/guides/flag-football-glossary/", "Flag football glossary"],
+      ["/guides/gridironvault-vs-football-play-card/", "vs Football Play Card"],
+      ["/guides/gridironvault-vs-firstdown-playbook/", "vs FirstDown PlayBook"],
       ["/pricing", "Plans"],
     ],
   },
