@@ -339,7 +339,7 @@ export function Pricing() {
                       <small>{row.hint}</small>
                     </th>
                     {PUBLIC_TIERS.map((t) => (
-                      <td key={t.id} className={t.featured ? "is-featured" : undefined}>
+                      <td key={t.id} data-label={t.name} className={t.featured ? "is-featured" : undefined}>
                         {row.read(t)}
                       </td>
                     ))}

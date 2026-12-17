@@ -146,6 +146,16 @@ test("the home page's nav, hero, plans and footer link where they say, every gui
   expect(await (await page.request.get("/robots.txt")).text()).toContain("Sitemap: https://gridiron-vault.com/sitemap.xml");
 });
 
+test("the hero says who GridIronVault is for and the Built for strip says who it is not for", async ({ page }) => {
+  await page.goto("/");
+  // The first screen names the audience in the line under the headline, not only in the strip below it (audit D2).
+  const hero = page.locator("section").filter({ has: page.locator("#hero-h") });
+  await expect(hero.locator(".home-hero-lede")).toContainText("the playbook studio for football coaches");
+  const built = page.getByRole("region", { name: "Built for" });
+  await expect(built.locator("li")).toHaveText(["Rec leagues", "Travel teams", "School programs", "Youth coaches", "Players learning the tree"]);
+  await expect(built.locator(".home-built-not")).toHaveText("Not for live stat-keeping or league standings. GridIronVault is where you draw, teach and print plays.");
+});
+
 test("search and share tags: the share card on app pages, every public page in the sitemap, guides preload their fonts", async ({ page }) => {
   await page.goto("/pricing");
   const card = "https://gridiron-vault.com/social-card.png";

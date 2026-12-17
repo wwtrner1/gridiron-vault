@@ -636,6 +636,12 @@ footer.mkt a:hover { color: var(--cyan); }
 .btn-outline-dark:hover { border-color: var(--rail-text); }
 /* Sections reached by a hash link clear the 68px sticky nav. */
 .marketing section[id] { scroll-margin-top: 84px; }
+/* On a touch screen the public pages' buttons, brand and footer links are 44px to hit (audit D2.5 mobile check). */
+@media (pointer: coarse) {
+  .marketing .btn { min-height: 44px; }
+  .marketing .mkt-brand { min-width: 44px; min-height: 44px; }
+  .marketing .mkt-foot-cols a { display: flex; align-items: center; min-height: 44px; padding: 0; }
+}
 
 /* ------------------------------------------------------------------- hero */
 
@@ -870,6 +876,25 @@ table.compare tbody th small { display: block; max-width: 34ch; margin-top: 3px;
 table.compare td.is-featured { background: #f2fcff; font-weight: 600; color: var(--ink); }
 table.compare tbody tr:last-child th,
 table.compare tbody tr:last-child td { border-bottom: 0; }
+/* On a phone each row becomes a card: the feature on top, then one line per plan (audit D2.5: the plan table stacks). */
+@media (max-width: 760px) {
+  .compare-wrap { overflow: visible; background: none; border: 0; border-radius: 0; }
+  table.compare,
+  table.compare tbody,
+  table.compare tr,
+  table.compare th,
+  table.compare td { display: block; }
+  table.compare { min-width: 0; }
+  table.compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  table.compare tbody tr { margin-bottom: 12px; overflow: hidden; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+  table.compare tbody th { border-bottom: 1px solid var(--border); }
+  table.compare tbody th small { max-width: none; }
+  table.compare tbody tr:last-child th,
+  table.compare tbody tr:last-child td { border-bottom: 1px solid var(--border); }
+  table.compare td { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 16px; }
+  table.compare td::before { content: attr(data-label); flex: none; font-family: var(--display); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  table.compare tbody tr td:last-child { border-bottom: 0; }
+}
 
 .faq { max-width: 74ch; margin: 0 auto; display: grid; gap: 10px; }
 .faq details { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 0 18px; }

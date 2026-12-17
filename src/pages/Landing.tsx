@@ -231,10 +231,8 @@ export function Landing() {
               <span className="hl-cyan">Win the game</span>
             </h1>
             <p className="home-hero-lede">
-              GridIronVault is the playbook studio for anyone who loves the game of football. Draw plays in a click, teach
-              them in a 3D Film Room, check them against any coverage, keep them in one searchable Vault, build your call
-              sheet in a spreadsheet that learns your shorthand, and print anything from a quarterback wristband to a full
-              binder page.
+              GridIronVault is the playbook studio for football coaches. Draw plays in a click, check them against any
+              coverage, teach them in a 3D Film Room, and print wristbands and call sheets.
             </p>
             <div className="home-hero-actions">
               <Link to="/build" className="btn btn-primary btn-lg">
@@ -305,6 +303,9 @@ export function Landing() {
             <li>Youth coaches</li>
             <li>Players learning the tree</li>
           </ul>
+          <p className="home-built-not">
+            Not for live stat-keeping or league standings. GridIronVault is where you draw, teach and print plays.
+          </p>
         </section>
 
         <ToolsReel />
