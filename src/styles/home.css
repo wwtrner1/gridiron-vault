@@ -42,6 +42,21 @@
 }
 .home-hero h1 .hl-teal { color: var(--pass-fg); } /* canvas: #0a6c80, 3.0:1 on ink at display size */
 .home-hero h1 .hl-cyan { color: var(--cyan); }
+/* The claim above the h1 (D1 Positioning, 2026-12-17): the one thing the rivals' pages don't offer, named before the headline. */
+.home-hero-claim {
+  display: inline-block;
+  align-self: flex-start;
+  margin: 0 0 -6px;
+  padding: 8px 14px;
+  border: 1px solid var(--cyan-2);
+  border-radius: var(--radius-md);
+  background: rgba(14, 162, 190, 0.1);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--white);
+}
+.home-hero-claim b { color: var(--cyan); font-weight: 700; }
 .home-hero-lede { margin: 0; max-width: 560px; font-size: 17px; line-height: 1.6; color: var(--rail-text); }
 .home-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .home-hero-fine { margin: 0; font-size: 13px; color: var(--muted-2); }
@@ -111,9 +126,10 @@
   .home-built { gap: 8px 22px; }
   .home-built li { font-size: 15px; }
   /* A phone's first screen holds the headline, the line about who it is for and the main button (audit D2.5). */
-  .home-hero { gap: 28px; padding-top: 28px; padding-bottom: 48px; }
+  .home-hero { gap: 28px; padding-top: 20px; padding-bottom: 48px; }
   .home-hero-copy { gap: 14px; }
-  .home-hero-copy .home-hero-badge { width: 84px; margin: -4px 0 -6px -6px; }
+  .home-hero-copy .home-hero-badge { width: 68px; margin: -4px 0 -6px -6px; }
+  .home-hero-claim { padding: 6px 12px; font-size: 14px; }
   .home-hero-copy .home-eyebrow { font-size: 12px; line-height: 1.4; letter-spacing: 0.12em; text-wrap: balance; }
   .home-hero-lede { font-size: 16px; line-height: 1.5; }
 }
