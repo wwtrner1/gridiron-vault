@@ -1,0 +1,48 @@
+# GridIronVault
+
+> GridIronVault is a flag football playbook studio for coaches. Draw plays, check them against Cover 1, 2, 3, 4 and man, and print QB wristbands and binder pages. It works for 5v5, 7v7 and 11-man football.
+
+Built for rec leagues, travel teams, school programs and youth coaches, and for players learning the route tree. Every new coach gets 14 days of Head Coach with every tool on, no card. After that you keep Sideline, free. The play designer opens without an account.
+
+## Plans and prices
+
+Prices are in US dollars and do not include sales tax. Full comparison table and answers to the common questions are on the pricing page.
+
+- [Pricing](https://gridiron-vault.com/pricing): every plan side by side, with the five questions coaches ask before they pay.
+- Sideline: $0. 1 coach, 8 plays in your Vault, 1 Call Sheet, watermarked wristband and letter export, 5 Griddy messages a month, 5 sample starter plays.
+- Head Coach: $12 per month. 1 coach, 400 plays, all 56 starter plays and the Ready-to-Go playbook, clean 300-DPI export and print, share links for parents and players.
+- Staff: $29 per month, or $249 per year. Up to 3 coaches on one shared playbook, who can draw one play together.
+- Program: $79 per month, or $699 per year. Up to 15 coaches, league-wide master playbooks, bulk wristband runs for every team.
+- Season Pass: $29, paid once. Head Coach for 4 months, and it does not renew.
+- Founding rate: the first 50 coaches on Head Coach keep $9 per month for as long as they stay, while those spots last. The pricing page shows how many are left.
+
+## What it does
+
+- [Play designer](https://gridiron-vault.com/build): draw routes, blocks and coverage zones on a half, full, red zone or flag field. No account needed.
+- [Starter plays](https://gridiron-vault.com/starters): 56 starter plays with why each one works, plus a 24-play 5v5 Ready-to-Go playbook with Head Coach.
+- [Concept library](https://gridiron-vault.com/concepts): Smash, Flood, Mesh, Four Verts and Stick taught step by step, with every player's job.
+- [Tutorials](https://gridiron-vault.com/tutorials): how every button works, with short videos for the designer, Vault, Call Sheet, wristbands, Coverage check and Griddy.
+
+## Guides for coaches
+
+- [All guides](https://gridiron-vault.com/guides/): the full list of flag football coaching guides.
+- [Flag football play designer](https://gridiron-vault.com/guides/flag-football-play-designer/): draw 5v5 and 7v7 plays free.
+- [7-on-7 play designer](https://gridiron-vault.com/guides/7v7-football-play-designer/): the same tools for 7v7.
+- [Youth flag football playbook maker](https://gridiron-vault.com/guides/youth-flag-football-playbook-maker/): build a playbook for kids.
+- [Easy flag football plays for kids](https://gridiron-vault.com/guides/youth-flag-football-plays/): ages 5 to 12, with diagrams.
+- [7-on-7 football plays](https://gridiron-vault.com/guides/7v7-football-plays/): 5 passing concepts with diagrams.
+- [Flag football formations](https://gridiron-vault.com/guides/flag-football-formations/): 5-on-5 sets, with diagrams.
+- [Flag football wristband maker](https://gridiron-vault.com/guides/flag-football-wristband-maker/): card sizes and play card templates.
+- [Plays that beat zone](https://gridiron-vault.com/guides/flag-football-plays-vs-zone/): 5 plays against Cover 2 and Cover 3.
+- [Plays that beat man](https://gridiron-vault.com/guides/flag-football-plays-vs-man/): 4 plays against man coverage.
+- [Red zone plays](https://gridiron-vault.com/guides/flag-football-red-zone-plays/): 3 plays that score.
+- [Beat the blitz](https://gridiron-vault.com/guides/beat-the-blitz-flag-football/): how to beat the blitz and Cover 0.
+- [Install plan](https://gridiron-vault.com/guides/flag-football-install-plan/): 8 practices from first install to game one.
+- [Glossary](https://gridiron-vault.com/guides/flag-football-glossary/): 36 terms every coach should know.
+
+## Company and support
+
+- [Privacy Policy](https://gridiron-vault.com/privacy): how coaches' and players' data is handled.
+- [Terms of Use](https://gridiron-vault.com/terms): the terms for using GridIronVault.
+- [Help and feedback](https://gridiron-vault.com/help): ask a question or tell us what to build next.
+- GridIronVault is a Vaultline Sports LLC product. Support: support@gridiron-vault.com
