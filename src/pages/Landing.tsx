@@ -224,6 +224,9 @@ export function Landing() {
               fetchPriority="high"
             />
             <p className="home-eyebrow">Free to start · {TRIAL_WORDS.short}</p>
+            <p className="home-hero-claim">
+              <b>For flag coaches:</b> every pass play tested against Cover 1, 2, 3 and man
+            </p>
             <h1 id="hero-h">
               Draw the play
               <br />
@@ -232,10 +235,9 @@ export function Landing() {
               <span className="hl-cyan">Win the game</span>
             </h1>
             <p className="home-hero-lede">
-              GridIronVault is the playbook studio for anyone who loves the game of football. Draw plays in a click, teach
-              them in a 3D Film Room, check them against any coverage, keep them in one searchable Vault, build your call
-              sheet in a spreadsheet that learns your shorthand, and print anything from a quarterback wristband to a full
-              binder page.
+              GridIronVault is the playbook studio for anyone who loves the game of football. Run the Coverage check on any
+              pass play you draw and see who is open, who is tight and who is covered. Then teach it in a 3D Film Room and
+              print the wristband, call sheet or binder page.
             </p>
             <div className="home-hero-actions">
               <Link to="/build" className="btn btn-primary btn-lg">
