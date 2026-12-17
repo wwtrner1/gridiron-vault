@@ -1,11 +1,13 @@
 import { Link } from "react-router-dom";
 import { Mark } from "./Shell";
 import { useAuth } from "../lib/auth";
+import { useBlogLink } from "../lib/blogLink";
 import { PARTNER_LINK, SOCIALS, SOCIAL_HANDLE } from "../lib/site";
 
 /** Top nav shared by every marketing page, matching the canvas. */
 export function MarketingNav() {
   const { account } = useAuth();
+  const blog = useBlogLink();
   return (
     <header className="mkt-nav">
       <Link to="/" className="mkt-brand">
@@ -19,6 +21,8 @@ export function MarketingNav() {
         <Link to="/#how">How it works</Link>
         <Link to="/starters">Starter plays</Link>
         <Link to="/pricing">Pricing</Link>
+        {/* The blog is a page of its own (a function draws it), so it needs a full page load, and it waits for a first article. */}
+        {blog && <a href="/blog">Blog</a>}
       </nav>
       <div className="mkt-nav-actions">
         {account ? (
@@ -111,6 +115,7 @@ function Connect() {
 }
 
 export function MarketingFooter() {
+  const blog = useBlogLink();
   return (
     <>
     <Connect />
@@ -128,6 +133,7 @@ export function MarketingFooter() {
           {FOOTER_COLUMNS.map((col) => (
             <nav key={col.id} aria-labelledby={col.id}>
               <h3 id={col.id}>{col.title}</h3>
+              {col.id === "foot-learn" && blog && <a href="/blog">Blog</a>}
               {col.links.map(([to, label]) =>
                 // The guides are static pages outside the app, so they need a full page load.
                 to.startsWith("/guides/") ? (
