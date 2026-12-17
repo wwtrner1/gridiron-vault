@@ -42,6 +42,21 @@
 }
 .home-hero h1 .hl-teal { color: var(--pass-fg); } /* canvas: #0a6c80, 3.0:1 on ink at display size */
 .home-hero h1 .hl-cyan { color: var(--cyan); }
+/* The claim above the h1 (D1 Positioning, 2026-12-17): the one thing the rivals' pages don't offer, named before the headline. */
+.home-hero-claim {
+  display: inline-block;
+  align-self: flex-start;
+  margin: 0 0 -6px;
+  padding: 8px 14px;
+  border: 1px solid var(--cyan-2);
+  border-radius: var(--radius-md);
+  background: rgba(14, 162, 190, 0.1);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--white);
+}
+.home-hero-claim b { color: var(--cyan); font-weight: 700; }
 .home-hero-lede { margin: 0; max-width: 560px; font-size: 17px; line-height: 1.6; color: var(--rail-text); }
 .home-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .home-hero-fine { margin: 0; font-size: 13px; color: var(--muted-2); }
