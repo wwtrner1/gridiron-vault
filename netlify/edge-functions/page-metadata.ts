@@ -1,5 +1,6 @@
 import type { Config, Context } from "@netlify/edge-functions";
 import { getPageMetadata } from "../../src/lib/pageMetadata.ts";
+import { jsonLdScript, pageJsonLd } from "../../src/lib/structuredData.ts";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({
@@ -15,7 +16,8 @@ export default async function pageMetadata(request: Request, context: Context) {
   const html = await response.text();
   // Leave standalone HTML resources (forms, verification files, etc.) alone.
   if (!html.includes('<div id="root"></div>')) return new Response(html, response);
-  const page = getPageMetadata(new URL(request.url).pathname);
+  const { pathname } = new URL(request.url);
+  const page = getPageMetadata(pathname);
   const tags = [
     `<title>${escapeHtml(page.title)}</title>`,
     ...(page.indexable ? [`<link rel="canonical" href="${escapeHtml(page.url)}" />`] : []),
@@ -26,12 +28,14 @@ export default async function pageMetadata(request: Request, context: Context) {
     ...Object.entries({ "og:title": page.title, "og:description": page.description,
       "og:url": page.url, "og:type": page.type,
     }).map(([property, content]) => `<meta property="${property}" content="${escapeHtml(content)}" />`),
+    // Markup for this page alone (the FAQ under the plans on /pricing); index.html carries what every page shares.
+    ...(page.indexable ? pageJsonLd(pathname).map(jsonLdScript) : []),
   ].join("\n    ");
   const updated = html.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, (head) => head
     .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "")
     .replace(/<meta\b[^>]*>/gi, (tag) => /(?:name|property)\s*=\s*["'](?:description|robots|og:(?:title|description|url|type)|twitter:(?:card|title|description))["']/i.test(tag) ? "" : tag)
     .replace(/<link\b[^>]*\brel\s*=\s*["']canonical["'][^>]*>/gi, "")
-    .replace(/<\/head>/i, `${tags}\n  </head>`));
+    .replace(/<\/head>/i, () => `${tags}\n  </head>`));
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("etag");
