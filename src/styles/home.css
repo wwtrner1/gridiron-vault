@@ -490,6 +490,7 @@
   .ft-tab { min-height: 44px; }
   .cg-chip { height: 44px; }
   .ta-watch { height: 44px; }
+  .home-founder-link { display: flex; align-items: center; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ft-poster img, .ft-steps button, .ta-card { transition: none; }
