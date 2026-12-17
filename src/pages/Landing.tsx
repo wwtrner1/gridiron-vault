@@ -235,7 +235,7 @@ export function Landing() {
               <span className="hl-cyan">Win the game</span>
             </h1>
             <p className="home-hero-lede">
-              GridIronVault is the playbook studio for anyone who loves the game of football. Run the Coverage check on any
+              GridIronVault is the playbook studio for football coaches. Run the Coverage check on any
               pass play you draw and see who is open, who is tight and who is covered. Then teach it in a 3D Film Room and
               print the wristband, call sheet or binder page.
             </p>
@@ -308,6 +308,9 @@ export function Landing() {
             <li>Youth coaches</li>
             <li>Players learning the tree</li>
           </ul>
+          <p className="home-built-not">
+            Not for live stat-keeping or league standings. GridIronVault is where you draw, teach and print plays.
+          </p>
         </section>
 
         <ProofBand />
