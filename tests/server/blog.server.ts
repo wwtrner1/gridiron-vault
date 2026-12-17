@@ -337,6 +337,33 @@ describe("one article", () => {
     assert.equal(articleBody('<h2 id="a">A</h2><p>x</p>').includes('href="#a"'), true);
   });
 
+  test("the cleaner keeps the allowed markup well formed and drops the rest, including inside dropped elements", () => {
+    // Text and entities: decoded then written out again, so nothing can open a tag.
+    assert.equal(sanitizeArticle("<p>Tom &amp; Jerry &lt;b&gt; &quot;q&quot;</p>"), "<p>Tom &amp; Jerry &lt;b&gt; \"q\"</p>");
+    // Void tags, lists, tables and their attributes.
+    assert.equal(sanitizeArticle("<p>a<br>b</p><hr>"), "<p>a<br />b</p><hr />");
+    assert.equal(sanitizeArticle('<table><tr><th scope="col" colspan="2" onclick="x()">H</th><td rowspan="3" colspan="zz">c</td></tr></table>'), '<table><tr><th colspan="2" scope="col">H</th><td rowspan="3">c</td></tr></table>');
+    // Elements that aren't listed lose their markup and keep their words; some are thrown away with their insides.
+    assert.equal(sanitizeArticle("<div><span>kept</span><form><input name=x>form words</form></div>"), "kept" + "form words");
+    assert.equal(sanitizeArticle("<p>a</p><script>alert(1)</script><style>p{}</style><svg><p>inside</p><a href='/x'>y</a></svg><iframe src='//e'>t</iframe><p>b</p>"), "<p>a</p><p>b</p>");
+    assert.equal(sanitizeArticle("<p>a<noscript><p>hidden</p></noscript>b</p>"), "<p>ab</p>");
+    // Comments, CDATA and processing instructions never come through, and broken markup closes itself.
+    assert.equal(sanitizeArticle("<!-- c --><p>x<!--[if IE]><b>y</b><![endif]-->z"), "<p>xz</p>");
+    assert.equal(sanitizeArticle("<ul><li>one<li>two</ul></p>stray"), "<ul><li>one</li><li>two</li></ul><p></p>stray");
+    assert.equal(sanitizeArticle("<p>open <strong>never closed"), "<p>open <strong>never closed</strong></p>");
+    assert.equal(sanitizeArticle(""), "");
+  });
+
+  test("links: http, https, mailto and addresses on this site stay; script, data and protocol-relative ones go", () => {
+    const href = (h: string) => sanitizeArticle(`<a href="${h}">t</a>`);
+    for (const ok of ["https://example.com/a?b=1&c=2", "http://example.com", "mailto:coach@example.com", "/blog/other", "#faq", "guides/page"]) assert.ok(href(ok).includes("href="), ok);
+    assert.equal(href("https://example.com/a?b=1&c=2"), '<a href="https://example.com/a?b=1&amp;c=2">t</a>');
+    for (const bad of ["javascript:alert(1)", "JaVaScRiPt:alert(1)", "java\tscript:alert(1)", "&#106;avascript:alert(1)", " \u0001javascript:alert(1)", "data:text/html;base64,AAAA", "vbscript:x", "//evil.example/x", "/\\evil.example", "\\\\evil.example"]) {
+      assert.equal(href(bad), "<a>t</a>", `refused: ${JSON.stringify(bad)}`);
+    }
+    assert.equal(sanitizeArticle('<a href="https://x.example" title="a &quot;quoted&quot; <b>">t</a>'), '<a href="https://x.example" title="a &quot;quoted&quot; &lt;b&gt;">t</a>');
+  });
+
   test("without a Key takeaways list the contents sit above the article", () => {
     const body = articleBody('<p>Intro</p><h2 id="a">A</h2><p>x</p>');
     assert.ok(body.startsWith('<nav class="g-toc"'));
