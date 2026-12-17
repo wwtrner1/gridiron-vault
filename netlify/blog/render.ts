@@ -4,7 +4,7 @@
  * network. The article text HeyCatch writes is cleaned (sanitizeArticle) before it goes into a page, because it is
  * someone else's HTML.
  */
-import sanitizeHtml from "sanitize-html";
+import { sanitizeArticle } from "./sanitize.ts";
 import type { Article, Summary } from "./heycatch.ts";
 import { SITE } from "./site.ts";
 
@@ -36,29 +36,7 @@ function stamp(a: Summary): string {
 
 // ─── The article text ────────────────────────────────────────────────────────────────────────────────────────────
 
-const HEADING_ID = /^[A-Za-z][A-Za-z0-9_:.-]{0,100}$/;
-
-/**
- * Headings, paragraphs, lists, tables, links, blockquotes and the usual inline marks; the `id` on an h2 (the table of
- * contents links to it). Scripts, styles, frames, event attributes, images and javascript: links are dropped.
- */
-export function sanitizeArticle(html: string): string {
-  return sanitizeHtml(html, {
-    allowedTags: ["h2", "h3", "h4", "p", "ul", "ol", "li", "blockquote", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "a", "strong", "em", "b", "i", "code", "pre", "br", "hr", "sup", "sub"],
-    allowedAttributes: { a: ["href", "title"], h2: ["id"], th: ["colspan", "rowspan", "scope"], td: ["colspan", "rowspan"] },
-    allowedSchemes: ["http", "https", "mailto"],
-    allowProtocolRelative: false,
-    nonTextTags: ["script", "style", "textarea", "option", "noscript", "iframe", "object", "embed"],
-    transformTags: {
-      // An id that couldn't be a heading's anchor is dropped; a good one is kept exactly as written.
-      h2: (tagName, attribs) => {
-        const kept: Record<string, string> = {};
-        if (attribs.id && HEADING_ID.test(attribs.id)) kept.id = attribs.id;
-        return { tagName, attribs: kept };
-      },
-    },
-  });
-}
+export { sanitizeArticle };
 
 const textOf = (html: string) => html.replace(/<[^>]*>/g, "").trim();
 
