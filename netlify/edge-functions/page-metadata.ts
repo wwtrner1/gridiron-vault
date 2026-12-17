@@ -44,7 +44,7 @@ export const config: Config = {
   // image, clip and guide). The guides write their own tags.
   excludedPath: [
     "/.netlify/*", "/api/*", "/assets/*", "/fonts/*", "/pdfjs/*", "/brand/*", "/clips/*",
-    "/guides/*", "/email/*", "/sw.js", "/handoff.js", "/manifest.webmanifest",
+    "/guides/*", "/blog", "/blog/*", "/email/*", "/sw.js", "/handoff.js", "/manifest.webmanifest",
     "/*.png", "/*.webp", "/*.jpg", "/*.xml", "/*.txt",
   ],
 };
