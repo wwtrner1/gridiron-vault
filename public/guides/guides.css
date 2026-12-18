@@ -89,3 +89,14 @@ h2 { margin: 36px 0 10px; font: 700 28px/1.15 var(--display); }
 .g-prose code { font-size: .92em; }
 .g-prose a { color: var(--cyan-ink); }
 .g-prose th[scope="row"] { font-weight: 700; color: var(--ink); }
+
+/* Screenshots of the app inside a guide, the sources list and the author page */
+.g-shot { margin: 24px 0; }
+.g-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 12px; }
+.g-shot figcaption { margin-top: 8px; font-size: 15px; color: var(--muted); }
+.g-sources { font-size: 15px; color: var(--ink-3); }
+.g-sources a { overflow-wrap: anywhere; }
+.g-facts { margin: 16px 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
+.g-main .g-facts li { margin: 0; padding: 10px 16px; border-top: 1px solid var(--border); }
+.g-main .g-facts li:first-child { border-top: 0; }
+.g-facts strong { display: inline-block; min-width: 9em; color: var(--ink); }
