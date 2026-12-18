@@ -268,11 +268,13 @@ test("the /partners page is a static page with our own fonts, its own script and
   const res = await page.request.get("/partners/");
   expect(res.status()).toBe(200);
   const html = await res.text();
-  expect(html).toContain("<title>GridIronVault Partners</title>");
+  expect(html).toContain("<title>Partner with GridIronVault: reach football coaches</title>");
   expect(html).toContain("Vaultline Sports LLC");
   expect(html).not.toContain("fonts.googleapis.com");
-  // Only our own script file; nothing inline, so the CSP holds.
-  expect(html.match(/<script[^>]*>/g)).toEqual(['<script src="/partners/partners.js" defer>']);
+  // Only our own script file and JSON-LD (data, never run); nothing inline, so the CSP holds.
+  expect(html.match(/<script[^>]*>/g)).toEqual(['<script src="/partners/partners.js" defer>', '<script type="application/ld+json">']);
+  // Links to the site's own pages, so the page isn't a dead end for a crawler.
+  for (const href of ['href="/build"', 'href="/about"', 'href="/pricing"', 'href="/guides/"', 'href="/help"']) expect(html).toContain(href);
   await page.goto("/partners/");
   await expect(page.locator("h1")).toContainText("where the play gets called");
   await expect(page.locator("#partner-form")).toHaveAttribute("action", "/__forms.html");

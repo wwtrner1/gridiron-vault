@@ -1,4 +1,6 @@
 import type { Config, Context } from "@netlify/edge-functions";
+import { isAppRoute } from "../../src/lib/appRoutes.ts";
+import { crawlNotFound, crawlPage } from "../../src/lib/crawlPages.ts";
 import { getPageMetadata } from "../../src/lib/pageMetadata.ts";
 import { jsonLdScript, pageJsonLd } from "../../src/lib/structuredData.ts";
 
@@ -36,10 +38,17 @@ export default async function pageMetadata(request: Request, context: Context) {
     .replace(/<meta\b[^>]*>/gi, (tag) => /(?:name|property)\s*=\s*["'](?:description|robots|og:(?:title|description|url|type)|twitter:(?:card|title|description))["']/i.test(tag) ? "" : tag)
     .replace(/<link\b[^>]*\brel\s*=\s*["']canonical["'][^>]*>/gi, "")
     .replace(/<\/head>/i, () => `${tags}\n  </head>`));
+  // The body for crawlers that don't run the app: a public page's own words and links (src/lib/crawlPages.ts), or
+  // "not in the book" for an address the app has no screen for, which is then a real 404 instead of the shell's 200.
+  const known = isAppRoute(pathname);
+  const body = known ? crawlPage(pathname) : crawlNotFound();
+  const withBody = body ? updated.replace('<div id="root"></div>', () => `<div id="root">${body}</div>`) : updated;
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("etag");
-  return new Response(updated, { status: response.status, statusText: response.statusText, headers });
+  return known
+    ? new Response(withBody, { status: response.status, statusText: response.statusText, headers })
+    : new Response(withBody, { status: 404, statusText: "Not Found", headers });
 }
 
 export const config: Config = {
