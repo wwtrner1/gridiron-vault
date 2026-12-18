@@ -1,10 +1,11 @@
 /**
  * Trust signals for the public pages (a site audit's "trust signals and social proof" finding, 2026-12-17): real numbers, the
- * coach behind the site, coaches' own words and outside mentions.
+ * coach behind the site, coaches' own words, outside mentions and ratings from a review site.
  *
  * The rule for every piece here is the same: it shows only when it is true and there is enough of it, and says nothing
  * otherwise. Nothing is made up and nothing is rounded up. The lists below start empty on purpose; the owner adds a
- * testimonial or a mention to them only after the coach has said yes, and the page picks it up on the next deploy.
+ * testimonial, a mention or a rating to them only after it is real (a coach said yes, the review page exists and says so),
+ * and the page picks it up on the next deploy.
  * Everything that decides what shows is a pure function, so the server tests and the pages read it the same way.
  */
 
@@ -109,6 +110,57 @@ export function shownMentions(list: readonly Mention[]): Mention[] {
     .slice()
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, MAX_MENTIONS);
+}
+
+/* ------------------------------------------------------------ reviewed on */
+
+export type Review = {
+  /** The review site coaches use, as it is named there: "Product Hunt", "Capterra". */
+  label: string;
+  /** The product's own page on that site, https only, so a visitor can check the rating. */
+  href: string;
+  /** The average shown on that page, 1 to 5. */
+  rating: number;
+  /** How many reviews that average is out of, as that page shows it. */
+  count: number;
+  /** The day the rating was read off that page, YYYY-MM-DD. The page prints the month and year, so an old reading reads as one. */
+  date: string;
+};
+
+/** Ratings from a review site, for the home page. Empty until real coaches have reviewed the product there. */
+export const REVIEWS: readonly Review[] = [];
+
+/**
+ * A rating shows only when at least this many reviews stand behind it ("5.0 from 1 review" says the opposite of what the
+ * line is for). Change the number here, nowhere else.
+ */
+export const REVIEW_FLOOR = 5;
+
+const MAX_REVIEWS = 3;
+
+/** The ratings that are complete, dated, linked and backed by enough reviews, newest first, at most three. */
+export function shownReviews(list: readonly Review[]): Review[] {
+  return list
+    .filter(
+      (r) =>
+        r.label.trim() &&
+        /^https:\/\//.test(r.href) &&
+        monthYear(r.date) &&
+        Number.isFinite(r.rating) &&
+        r.rating >= 1 &&
+        r.rating <= 5 &&
+        Number.isInteger(r.count) &&
+        r.count >= REVIEW_FLOOR,
+    )
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, MAX_REVIEWS);
+}
+
+/** "4.8 out of 5 from 12 reviews": the rating to one decimal, never rounded up to look better. */
+export function ratingWords(r: Pick<Review, "rating" | "count">): string {
+  const tenths = Math.floor(r.rating * 10 + 1e-9) / 10;
+  return `${tenths.toFixed(1)} out of 5 from ${WORDS.format(r.count)} reviews`;
 }
 
 /* -------------------------------------------------------------- the founder */

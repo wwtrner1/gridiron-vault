@@ -74,6 +74,7 @@ describe("what the home page may say", () => {
   test("nothing is invented: the lists start empty and the founder has no picture or story yet", () => {
     assert.deepEqual(trust.shownTestimonials(trust.TESTIMONIALS), []);
     assert.deepEqual(trust.shownMentions(trust.MENTIONS), []);
+    assert.deepEqual(trust.shownReviews(trust.REVIEWS), []);
     assert.equal(trust.founderPhoto(trust.FOUNDER), "");
     assert.deepEqual(trust.founderStory(trust.FOUNDER), []);
     assert.deepEqual(trust.FOUNDER.links, []);
@@ -103,6 +104,42 @@ describe("what the home page may say", () => {
     );
     assert.equal(trust.monthYear("2026-12-09"), "December 2026");
     assert.equal(trust.monthYear("nope"), "");
+  });
+});
+
+describe("ratings from a review site", () => {
+  const r = (over: Partial<import("../../src/lib/trust.ts").Review> = {}) => ({
+    label: "Product Hunt",
+    href: "https://example.com/products/gridironvault",
+    rating: 4.8,
+    count: 12,
+    date: "2026-12-10",
+    ...over,
+  });
+
+  test("a rating shows only with a name, an https page, a real day, a rating from 1 to 5 and enough reviews behind it", () => {
+    assert.equal(trust.shownReviews([r()]).length, 1);
+    assert.equal(trust.shownReviews([r({ label: " " })]).length, 0);
+    assert.equal(trust.shownReviews([r({ href: "http://example.com/x" })]).length, 0);
+    assert.equal(trust.shownReviews([r({ date: "last week" })]).length, 0);
+    assert.equal(trust.shownReviews([r({ rating: 0 })]).length, 0);
+    assert.equal(trust.shownReviews([r({ rating: 5.2 })]).length, 0);
+    assert.equal(trust.shownReviews([r({ rating: Number.NaN })]).length, 0);
+    assert.equal(trust.shownReviews([r({ count: 1.5 })]).length, 0);
+    assert.equal(trust.shownReviews([r({ count: trust.REVIEW_FLOOR - 1 })]).length, 0, "one happy coach is not a rating");
+    assert.equal(trust.shownReviews([r({ count: trust.REVIEW_FLOOR })]).length, 1);
+  });
+
+  test("newest reading first, three at most", () => {
+    const list = [r({ label: "Old", date: "2026-11-02" }), r({ label: "New", date: "2026-12-09" }), r({ label: "Mid", date: "2026-11-20" }), r({ label: "Older", date: "2026-10-31" })];
+    assert.deepEqual(trust.shownReviews(list).map((x) => x.label), ["New", "Mid", "Old"]);
+  });
+
+  test("the words give the rating to one decimal, rounded down never up, and the count with its commas", () => {
+    assert.equal(trust.ratingWords({ rating: 4.8, count: 12 }), "4.8 out of 5 from 12 reviews");
+    assert.equal(trust.ratingWords({ rating: 4.86, count: 1340 }), "4.8 out of 5 from 1,340 reviews");
+    assert.equal(trust.ratingWords({ rating: 5, count: 30 }), "5.0 out of 5 from 30 reviews");
+    assert.equal(trust.ratingWords({ rating: 4.99, count: 8 }), "4.9 out of 5 from 8 reviews");
   });
 });
 
