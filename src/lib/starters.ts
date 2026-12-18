@@ -1,12 +1,13 @@
 /**
- * The 56 starter plays, redrawn as GridIronVault scene data.
+ * The starter plays, as GridIronVault scene data: the 56 flag plays (5-on-5)
+ * listed here and the 11-man offense in `starters11.ts`.
  *
  * The originals were flat card images. These are real scenes: every token and
  * every line is editable, the ink weights match the GridIronVault brand, and the
  * same diagram drives the editor, the Vault thumbnail and the printed card.
  */
 import { baseNode, uid, CANVAS_W, DEFAULT_STROKE } from "./types";
-import type { PathNode, PlayMeta, PlayerNode, Point, Scene, SceneNode } from "./types";
+import type { PathNode, PlayMeta, PlayerNode, Point, Scene, SceneNode, StoredPlay } from "./types";
 import { DEFENSE_TOKENS, OFFENSE_TOKENS, makePlayer, type TokenPreset } from "./presets";
 
 const LOS = 430;
@@ -22,6 +23,7 @@ const ZONE = "#16C8E8";
 
 import { ROUTES, type Seg } from "./routes";
 import { seat } from "./formations";
+import { STARTERS_11, elevenScene, type ElevenPlan } from "./starters11";
 
 /* -------------------------------------------------------- formation layouts */
 
@@ -84,6 +86,8 @@ export type StarterSpec = PlayMeta & {
   assigns: Assign[];
   /** Responsibility tags drawn under defenders, by slot key ("R" → "Rush", "FS" → "Deep middle"). */
   jobs?: Record<string, string>;
+  /** An 11-man play: its lineup comes from the Formation library and its lines from the one-click routes and blocks. */
+  eleven?: ElevenPlan;
 };
 
 function tokenScene(spec: StarterSpec) {
@@ -277,6 +281,7 @@ function routeTree(range: "0-5" | "6-9"): SceneNode[] {
 }
 
 export function starterScene(spec: StarterSpec): Scene {
+  if (spec.eleven) return elevenScene(spec);
   const nodes =
     spec.formation === "Route Tree" ? routeTree(spec.name.includes("6") ? "6-9" : "0-5") : tokenScene(spec);
   return {
@@ -290,7 +295,7 @@ export function starterScene(spec: StarterSpec): Scene {
   };
 }
 
-/* ------------------------------------------------------------- the 56 plays */
+/* -------------------------------------------------------- the 56 flag plays */
 
 const P = (
   n: number,
@@ -314,7 +319,8 @@ const P = (
   ...extra,
 });
 
-export const STARTERS: StarterSpec[] = [
+/** The flag plays, numbers 1 to 56. */
+const FLAG_STARTERS: StarterSpec[] = [
   P(1, "Route Tree 0–5", "Route Tree", "special", "The short half of the tree. Teach the numbers first — every call after this is shorthand.", ["teaching", "routes"], []),
   P(2, "Route Tree 6–9", "Route Tree", "special", "The deep half of the tree plus the two hardest releases. Walk it before you run it.", ["teaching", "routes"], []),
 
@@ -511,6 +517,51 @@ export const STARTERS: StarterSpec[] = [
     { on: "LB", route: "zone", color: COVER, label: "Hook" },
   ], { shell: "cover4", slots: "Spread", jobs: { CB1: "Deep 1/4", CB2: "Deep 1/4", SS: "Deep 1/4", FS: "Deep 1/4", LB: "Middle hook" } }),
 ];
+
+/** How many of the starters are flag plays (numbers 1 to this). */
+export const FLAG_STARTER_COUNT = FLAG_STARTERS.length;
+
+/** Every starter: the flag plays, then the 11-man offense (numbers 57 on). */
+export const STARTERS: StarterSpec[] = [...FLAG_STARTERS, ...STARTERS_11];
+
+/** Which game a starter is drawn for. */
+export const starterGame = (spec: StarterSpec): "11" | "5v5" => (spec.eleven ? "11" : "5v5");
+
+/** The games a coach can browse the starters by, 11-man first. */
+export const STARTER_GAMES: { id: "11" | "5v5"; label: string }[] = [
+  { id: "11", label: "11-man" },
+  { id: "5v5", label: "5-on-5 flag" },
+];
+
+/** The starters in the order they are shown: the 11-man offense first, then the flag plays, each by number. */
+export const STARTERS_IN_ORDER: StarterSpec[] = [...STARTERS_11, ...FLAG_STARTERS];
+
+/** A fresh copy of a starter as a play in the coach's Vault (this browser's copy; the caller stores it). */
+export function starterPlay(spec: StarterSpec, ownerName = "GridIronVault starters"): StoredPlay {
+  return {
+    id: uid("play"),
+    ownerName,
+    name: spec.name,
+    formation: spec.formation,
+    playType: spec.playType,
+    personnel: spec.personnel,
+    description: spec.description,
+    tags: ["starter", ...spec.tags],
+    isPublic: false,
+    fieldView: "half",
+    scene: starterScene(spec),
+    preview: "",
+    saveCount: 0,
+    updatedAt: new Date().toISOString(),
+    remote: false,
+  };
+}
+
+/** A held-back starter shows its formation only: the players, none of the routes. */
+export function starterFormationOnly(spec: StarterSpec): Scene {
+  const scene = starterScene(spec);
+  return { ...scene, nodes: scene.nodes.filter((n) => n.kind === "player") };
+}
 
 /** The handful open on Sideline (the list lives with the other plan rules). */
 export { SAMPLE_STARTERS as FREE_SAMPLE_NUMBERS } from "./plan";

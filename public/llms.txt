@@ -10,7 +10,7 @@ Prices are in US dollars and do not include sales tax. Full comparison table and
 
 - [Pricing](https://gridiron-vault.com/pricing): every plan side by side, with the five questions coaches ask before they pay.
 - Sideline: $0. 1 coach, 8 plays in your Vault, 1 Call Sheet, watermarked wristband and letter export, 5 Griddy messages a month, 5 sample starter plays.
-- Head Coach: $12 per month. 1 coach, 400 plays, all 56 starter plays and the Ready-to-Go playbook, clean 300-DPI export and print, share links for parents and players.
+- Head Coach: $12 per month. 1 coach, 400 plays, all 106 starter plays and both Ready-to-Go playbooks, clean 300-DPI export and print, share links for parents and players.
 - Staff: $29 per month, or $249 per year. Up to 3 coaches on one shared playbook, who can draw one play together.
 - Program: $79 per month, or $699 per year. Up to 15 coaches, league-wide master playbooks, bulk wristband runs for every team.
 - Season Pass: $29, paid once. Head Coach for 4 months, and it does not renew.
@@ -19,7 +19,7 @@ Prices are in US dollars and do not include sales tax. Full comparison table and
 ## What it does
 
 - [Play designer](https://gridiron-vault.com/build): draw routes, blocks and coverage zones on a half, full, red zone or flag field. No account needed.
-- [Starter plays](https://gridiron-vault.com/starters): 56 starter plays with why each one works, plus a 24-play 5v5 Ready-to-Go playbook with Head Coach.
+- [Starter plays](https://gridiron-vault.com/starters): 106 starter plays with why each one works (50 for 11-man offense from 23 formations, 56 for 5-on-5 flag), plus a 50-play 11-man and a 24-play 5v5 Ready-to-Go playbook with Head Coach.
 - [Concept library](https://gridiron-vault.com/concepts): Smash, Flood, Mesh, Four Verts and Stick taught step by step, with every player's job.
 - [Tutorials](https://gridiron-vault.com/tutorials): how every button works, with short videos for the designer, Vault, Call Sheet, wristbands, Coverage check and Griddy.
 

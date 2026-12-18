@@ -82,7 +82,7 @@ export function SignIn() {
             <Icon name="check" size={14} /> {TRIAL_DAYS} days of Head Coach to start, then free Sideline. No card
           </li>
           <li>
-            <Icon name="check" size={14} /> Five sample starter plays free, all 56 with Head Coach
+            <Icon name="check" size={14} /> Five sample starter plays free, all 106 with Head Coach
           </li>
           <li>
             <Icon name="check" size={14} /> Export wristbands and binder pages

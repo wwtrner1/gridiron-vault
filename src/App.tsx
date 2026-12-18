@@ -210,6 +210,8 @@ export function App() {
     warmPart(() => import("jspdf"));
     warmPart(() => import("svg2pdf.js"));
     warmPart(() => import("./lib/scanPdf").then((m) => fetch(m.PDF_WORKER_URL)));
+    // The 11-man playbook's plays load when a coach adds it; warm them so the button works with no signal too.
+    warmPart(() => import("./lib/readyEleven"));
   }, []);
   return (
     <ToastProvider>

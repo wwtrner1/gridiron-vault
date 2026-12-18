@@ -143,7 +143,7 @@ ${p.body}
 `;
 }
 
-const CTA = `<aside class="g-cta"><h2>Draw your next play</h2><p>Sketch it in GridIronVault, check it against Cover 1, 2, 3 and man, and print it as a card or a wristband.</p><p><a class="g-btn" href="/build">Start drawing free</a> <a class="g-link" href="/starters">Browse the 56 starter plays</a></p></aside>`;
+const CTA = `<aside class="g-cta"><h2>Draw your next play</h2><p>Sketch it in GridIronVault, check it against Cover 1, 2, 3 and man, and print it as a card or a wristband.</p><p><a class="g-btn" href="/build">Start drawing free</a> <a class="g-link" href="/starters">Browse the starter plays</a></p></aside>`;
 
 /** /blog: every article, newest first, each as its title, date and read time. `null` or none is the empty state. */
 export function indexPage(articles: Summary[] | null): string {

@@ -43,7 +43,7 @@ export const PUBLIC_PAGES: Record<string, string> = {
   "/concepts":
     "Smash, Flood, Mesh, Four Verts and Stick taught step by step for 5v5, 7v7 and 11-man: the look, the read and every player's job. Three lessons are free to watch and share with your players.",
   "/starters":
-    "56 flag football starter plays drawn on a real field: passing concepts, runs, trick plays and defenses, each with why it works. Copy any of them into your Vault.",
+    "106 football starter plays drawn on a real field: 50 for 11-man offense from 23 formations and 56 for 5-on-5 flag, each with why it works. Copy any of them into your Vault.",
   "/tutorials":
     "How every button in GridIronVault works: guided tours and short videos for the play designer, Vault, Call Sheet, wristbands, Coverage check and Griddy.",
   "/help": "Help and feedback for GridIronVault, the flag football playbook studio. Ask a question or tell us what to build next.",

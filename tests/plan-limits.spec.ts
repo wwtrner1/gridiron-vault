@@ -17,8 +17,29 @@ test("Sideline opens five sample starters, previews the rest as a formation only
   await onPlan(page, "free");
   await page.reload();
 
+  // The page opens on the 11-man offense, which Sideline sees as formations only; the note leads to the five open plays.
+  const open = page.locator(".play-card:not(.is-locked)");
   await expect(page.getByText("Five starter plays are open on Sideline.")).toBeVisible();
-  await expect(page.locator(".play-card:not(.is-locked)")).toHaveCount(5);
+  await expect(page.locator(".play-card")).toHaveCount(50);
+  await expect(open).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy Dallas Pro Iso to your Vault" })).toBeDisabled();
+  await page.getByRole("button", { name: "Preview Dallas Pro Iso" }).click();
+  const held = page.getByRole("dialog", { name: "Dallas Pro Iso" });
+  await expect(held).toContainText("The routes, reads and coaching notes for this play come with Head Coach.");
+  await expect(held.locator("[data-kind='player']")).toHaveCount(11);
+  await expect(held.locator("[data-kind='path']")).toHaveCount(0);
+  await held.getByRole("button", { name: "Close", exact: true }).click();
+  const showOpen = page.getByRole("button", { name: "Show the open plays" });
+  await showOpen.click();
+  await expect(showOpen).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".play-card")).toHaveCount(5);
+  await expect(open).toHaveCount(5);
+  await showOpen.click();
+
+  // The flag set holds the five samples among its locked plays.
+  await page.getByRole("group", { name: "Filter by game" }).getByRole("button", { name: "5-on-5 flag" }).click();
+  await expect(page.locator(".play-card")).toHaveCount(56);
+  await expect(open).toHaveCount(5);
   await expect(page.getByRole("button", { name: "Copy Spread — Mesh to your Vault" })).toBeDisabled();
 
   // A held-back play: players only, no routes, reads or coaching intel.

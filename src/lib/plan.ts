@@ -43,7 +43,7 @@ export type Tier = {
   assistantCalls: number;
   /** Every starter play, or only the SAMPLE_STARTERS handful. */
   allStarters: boolean;
-  /** The 24-play Ready-to-Go playbook. */
+  /** The Ready-to-Go playbooks (50-play 11-man, 24-play 5v5). */
   readyBook: boolean;
   /** Plays in one export or print run (PDF, images, slides). */
   exportPlays: number;
@@ -158,7 +158,7 @@ export const TIERS: Record<TierId, Tier> = {
     ...OPEN,
     perks: [
       "400 plays in your Vault",
-      "All 56 starter plays and the Ready-to-Go playbook",
+      "All 106 starter plays and both Ready-to-Go playbooks",
       "Every drawing tool and mode",
       "Clean 300-DPI export and print",
       "Wristband sheets at 6, 8 or 10 per card",
@@ -304,7 +304,7 @@ export function gateReadyBook(tier: Tier): Gate {
   if (tier.readyBook) return { ok: true };
   return {
     ok: false,
-    reason: `The Ready-to-Go playbook comes with Head Coach. ${tier.name} keeps the five sample starter plays and everything you draw yourself.`,
+    reason: `The Ready-to-Go playbooks come with Head Coach. ${tier.name} keeps the five sample starter plays and everything you draw yourself.`,
     cta: "See plans",
   };
 }
