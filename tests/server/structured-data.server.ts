@@ -69,9 +69,20 @@ test("pricing page: the FAQPage carries the five questions the page shows, word 
   assert.equal(PRICING_FAQ.length, 5);
   assert.deepEqual(page.mainEntity.map((q) => q.name), PRICING_FAQ.map((f) => f.q));
   assert.deepEqual(page.mainEntity.map((q) => q.acceptedAnswer.text), PRICING_FAQ.map((f) => f.a));
-  assert.equal(pageJsonLd("/pricing").length, 1);
-  assert.equal(pageJsonLd("/pricing/").length, 1);
-  for (const path of ["/", "/build", "/vault", "/concepts", "/privacy"]) assert.deepEqual(pageJsonLd(path), [], path);
+  const kinds = (path: string) => pageJsonLd(path).map((b) => (b as { "@type": string })["@type"]);
+  assert.deepEqual(kinds("/pricing"), ["WebPage", "BreadcrumbList", "FAQPage"]);
+  assert.deepEqual(kinds("/pricing/"), ["WebPage", "BreadcrumbList", "FAQPage"]);
+  // Every public page says what kind of page it is (and, past the front page, where it sits); tool screens say nothing.
+  assert.deepEqual(kinds("/"), ["WebPage"]);
+  assert.deepEqual(kinds("/concepts"), ["CollectionPage", "BreadcrumbList"]);
+  assert.deepEqual(kinds("/about"), ["AboutPage", "BreadcrumbList"]);
+  assert.deepEqual(kinds("/help"), ["ContactPage", "BreadcrumbList"]);
+  assert.deepEqual(kinds("/privacy"), ["WebPage", "BreadcrumbList"]);
+  for (const path of ["/build", "/vault", "/account"]) assert.deepEqual(pageJsonLd(path), [], path);
+  // The page's name and description are the ones in its head.
+  const pricing = pageJsonLd("/pricing")[0] as { name: string; description: string; url: string; isPartOf: { "@id": string } };
+  assert.equal(pricing.url, "https://gridiron-vault.com/pricing");
+  assert.equal(pricing.isPartOf["@id"], "https://gridiron-vault.com/#website");
 });
 
 test("a JSON-LD block can't be closed early by the text inside it", () => {
@@ -92,17 +103,20 @@ const ldTypes = (page: string) => ldThings(page).map((b) => b["@type"]);
 
 test("edge function: /pricing is served with the FAQPage, with no browser script needed", async () => {
   const page = await crawl("/pricing");
-  assert.deepEqual(ldTypes(page).sort(), ["FAQPage", "Organization", "WebApplication"]);
+  assert.deepEqual(ldTypes(page).sort(), ["BreadcrumbList", "FAQPage", "Organization", "WebApplication", "WebPage", "WebSite"]);
   for (const f of PRICING_FAQ) assert.ok(page.includes(JSON.stringify(f.q).slice(1, -1)), f.q);
   assert.equal((page.match(/<title>/g) ?? []).length, 1);
   assert.ok(page.includes('<link rel="canonical" href="https://gridiron-vault.com/pricing" />'));
-  assert.ok(page.includes('<div id="root"></div>'));
+  // The page's own words sit in #root for a crawler that never runs React (src/lib/crawlPages.ts).
+  assert.ok(page.includes('<div id="root"><div class="crawl">'));
 });
 
-test("edge function: other pages keep only the markup every page shares", async () => {
-  for (const path of ["/", "/concepts", "/build", "/account"]) {
-    assert.deepEqual(ldTypes(await crawl(path)).sort(), ["Organization", "WebApplication"], path);
+test("edge function: tool screens keep only the markup every page shares; public pages add their own", async () => {
+  for (const path of ["/build", "/account"]) {
+    assert.deepEqual(ldTypes(await crawl(path)).sort(), ["Organization", "WebApplication", "WebSite"], path);
   }
+  assert.deepEqual(ldTypes(await crawl("/")).sort(), ["Organization", "WebApplication", "WebPage", "WebSite"]);
+  assert.deepEqual(ldTypes(await crawl("/concepts")).sort(), ["BreadcrumbList", "CollectionPage", "Organization", "WebApplication", "WebSite"]);
 });
 
 test("llms.txt: names the product, the trial and every price the same as plan.ts", () => {
