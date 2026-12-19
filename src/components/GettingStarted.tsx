@@ -3,7 +3,7 @@ import { Icon } from "./Icon";
 import { useGriddy } from "./Griddy";
 import { useStore } from "../lib/store";
 import { onboarding, useOnboarding, type StartStep } from "../lib/onboarding";
-import { READY_BOOK_NAME } from "../lib/readyPlaybook";
+import { READY_BOOK_NAMES } from "../lib/readyPlaybook";
 import { guideById, tourHref } from "../lib/guides";
 
 type Step = { id: StartStep; title: string; why: string; guide: string; go?: { label: string; to: string } };
@@ -31,9 +31,9 @@ export function GettingStarted({ always = false }: { always?: boolean }) {
   const { setOpen } = useGriddy();
 
   const done: Record<StartStep, boolean> = {
-    // A copied starter or the Ready-to-Go playbook isn't a play the coach drew.
+    // A copied starter or a Ready-to-Go playbook isn't a play the coach drew.
     play: !!saved.done.play || plays.some((p) => !p.tags.includes("starter") && !p.tags.includes("ready-to-go")),
-    playbook: !!saved.done.playbook || books.some((b) => b.name !== READY_BOOK_NAME),
+    playbook: !!saved.done.playbook || books.some((b) => !READY_BOOK_NAMES.includes(b.name)),
     wristband: !!saved.done.wristband,
     griddy: !!saved.done.griddy,
     coverage: !!saved.done.coverage,

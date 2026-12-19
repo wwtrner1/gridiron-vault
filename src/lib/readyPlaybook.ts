@@ -22,6 +22,14 @@ const RUN = "#D24B3E";
 const BALL = "#F2A63B";
 
 export const READY_BOOK_NAME = "Ready-to-Go 5v5 Playbook";
+/**
+ * The 11-man playbook: every 11-man starter as one playbook. Its plays are built in `readyEleven.ts`, which a
+ * screen loads when the coach adds it, so the starters stay out of that screen's own download.
+ */
+export const ELEVEN_BOOK_NAME = "Ready-to-Go 11-Man Playbook";
+export const ELEVEN_BOOK_SIZE = 50;
+/** The ready-made playbooks, 11-man first. Neither counts as a playbook the coach made. */
+export const READY_BOOK_NAMES: string[] = [ELEVEN_BOOK_NAME, READY_BOOK_NAME];
 
 /** Where players line up, in canvas units from the ball (dy: + is behind the line). */
 const W = 340; // wide
@@ -465,26 +473,33 @@ export function readyPlay(spec: ReadySpec, ownerName: string): StoredPlay {
 
 export type AddResult = { ok: true; added: number } | { ok: false; reason: string };
 
+/** Why a ready-made playbook of `count` plays can't go into this Vault, or null when it can. */
+export function readyRefusal(tier: Tier, vaultSize: number, count: number): string | null {
+  const open = gateReadyBook(tier);
+  if (!open.ok) return open.reason;
+  const room = tier.playLimit - vaultSize;
+  if (room < count)
+    return `The playbook has ${count} plays and your ${tier.name} Vault has room for ${Math.max(0, room)} more. Delete some plays or move up a plan.`;
+  return null;
+}
+
 /**
- * Copies all 24 plays into the coach's Vault and files them in a playbook
- * named "Ready-to-Go 5v5 Playbook". Saved in this browser first; signed in,
- * each play and the playbook also go to the coach's account.
+ * Puts a ready-made playbook's plays in the Vault and files them in one playbook, in the order given. Saved in
+ * this browser first; signed in, each play also goes to the coach's account, `batch` at a time. Returns how many
+ * plays were added.
  */
-export async function addReadyPlaybook(opts: { tier: Tier; vaultSize: number; ownerName: string; signedIn: boolean }): Promise<AddResult> {
-  const open = gateReadyBook(opts.tier);
-  if (!open.ok) return { ok: false, reason: open.reason };
-  const room = opts.tier.playLimit - opts.vaultSize;
-  if (room < READY_PLAYS.length)
-    return {
-      ok: false,
-      reason: `The playbook has ${READY_PLAYS.length} plays and your ${opts.tier.name} Vault has room for ${Math.max(0, room)} more. Delete some plays or move up a plan.`,
-    };
-  let plays = READY_PLAYS.map((spec) => readyPlay(spec, opts.ownerName));
+export async function fileReadyBook(
+  ready: StoredPlay[],
+  about: { name: string; description: string },
+  signedIn: boolean,
+  batch = 1,
+): Promise<number> {
+  const plays = [...ready];
   plays.forEach((p) => store.upsertPlay(p));
   const book = {
     id: uid("book"),
-    name: READY_BOOK_NAME,
-    description: "24 plays in four sections (Spread, Trips & Bunch, Twins, Misdirection & Run) with the quarterback's reads numbered 1-2-3 on every diagram.",
+    name: about.name,
+    description: about.description,
     color: "#16C8E8",
     isPublic: false,
     updatedAt: new Date().toISOString(),
@@ -492,10 +507,10 @@ export async function addReadyPlaybook(opts: { tier: Tier; vaultSize: number; ow
   };
   store.upsertPlaybook(book);
 
-  if (opts.signedIn) {
+  if (signedIn) {
     // Swap each local copy for the account's copy, keeping the playbook's order.
-    const synced: StoredPlay[] = [];
-    for (const p of plays) {
+    const send = async (i: number) => {
+      const p = plays[i];
       try {
         const res = await api.createPlay({
           name: p.name,
@@ -511,13 +526,34 @@ export async function addReadyPlaybook(opts: { tier: Tier; vaultSize: number; ow
         const saved = toStoredPlay(res.play);
         store.removePlay(p.id);
         store.upsertPlay(saved);
-        synced.push(saved);
+        plays[i] = saved;
       } catch {
-        synced.push(p); // stays in this browser; it syncs the next time it's saved
+        // Stays in this browser; it syncs the next time it's saved.
       }
-    }
-    plays = synced;
+    };
+    const step = Math.max(1, batch);
+    for (let i = 0; i < plays.length; i += step)
+      await Promise.all(plays.slice(i, i + step).map((_, k) => send(i + k)));
     store.upsertPlaybook({ ...book, playIds: plays.map((p) => p.id) });
   }
-  return { ok: true, added: plays.length };
+  return plays.length;
+}
+
+/**
+ * Copies all 24 plays into the coach's Vault and files them in a playbook
+ * named "Ready-to-Go 5v5 Playbook". Saved in this browser first; signed in,
+ * each play and the playbook also go to the coach's account.
+ */
+export async function addReadyPlaybook(opts: { tier: Tier; vaultSize: number; ownerName: string; signedIn: boolean }): Promise<AddResult> {
+  const refusal = readyRefusal(opts.tier, opts.vaultSize, READY_PLAYS.length);
+  if (refusal) return { ok: false, reason: refusal };
+  const added = await fileReadyBook(
+    READY_PLAYS.map((spec) => readyPlay(spec, opts.ownerName)),
+    {
+      name: READY_BOOK_NAME,
+      description: "24 plays in four sections (Spread, Trips & Bunch, Twins, Misdirection & Run) with the quarterback's reads numbered 1-2-3 on every diagram.",
+    },
+    opts.signedIn,
+  );
+  return { ok: true, added };
 }

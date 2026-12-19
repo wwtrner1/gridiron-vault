@@ -39,8 +39,8 @@ const COMPARE: {
   },
   {
     label: "Starter plays",
-    hint: "The 56-play library and the 24-play Ready-to-Go 5v5 playbook.",
-    read: (t) => (t.allStarters ? "All 56 + Ready-to-Go" : "5 samples"),
+    hint: "The 106-play library (50 for 11-man, 56 for flag) and the two Ready-to-Go playbooks, 11-man and 5v5.",
+    read: (t) => (t.allStarters ? "All 106 + Ready-to-Go" : "5 samples"),
   },
   {
     label: "Plays per export",

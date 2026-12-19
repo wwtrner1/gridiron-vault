@@ -15,7 +15,7 @@ import { OpponentFront, type OpponentChoices } from "./OpponentFront";
 import { knownPersonnel, personnelGroups } from "../lib/personnel";
 import { alignNodes, describe, distributeNodes, flipNodes, nextZ, sendToBack } from "../lib/scene";
 import type { FieldView, PlayMeta, PathNode, Scene, SceneNode, ShapeNode, TextNode } from "../lib/types";
-import { FORMATIONS, ROUTE_TREE, uid } from "../lib/types";
+import { ELEVEN_FORMATIONS, ROUTE_TREE, STOCK_FORMATIONS, uid } from "../lib/types";
 
 type Props = {
   scene: Scene;
@@ -114,11 +114,20 @@ export function Inspector({ scene, selection, meta, onMeta, onScene, onSelection
           <span>Formation</span>
           <select className="select" value={meta.formation} onChange={(e) => onMeta({ formation: e.target.value })}>
             <option value="">Pick one</option>
-            {FORMATIONS.map((f) => (
-              <option key={f} value={f}>
-                {f}
-              </option>
-            ))}
+            <optgroup label="11-man sets">
+              {ELEVEN_FORMATIONS.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Any game">
+              {STOCK_FORMATIONS.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </label>
         <div className="field" role="group" aria-labelledby="play-type-label">

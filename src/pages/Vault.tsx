@@ -18,11 +18,11 @@ import { useTier } from "../lib/tier";
 import { gateSave } from "../lib/plan";
 import { useToast } from "../lib/toast";
 import { track } from "../lib/track";
-import { FORMATIONS, uid } from "../lib/types";
+import { ELEVEN_FORMATIONS, STOCK_FORMATIONS, uid } from "../lib/types";
 import { recolorScene, staleCount } from "../lib/recolor";
 import { applyFormat, usePlayFormat } from "../lib/playFormat";
 import { FormatPanel } from "../components/FormatPanel";
-import { addReadyPlaybook, READY_BOOK_NAME, READY_PLAYS } from "../lib/readyPlaybook";
+import { addReadyPlaybook, ELEVEN_BOOK_NAME, ELEVEN_BOOK_SIZE, READY_BOOK_NAME, READY_PLAYS } from "../lib/readyPlaybook";
 import type { Scene } from "../lib/types";
 import "../styles/vault.css";
 import type { StoredPlay } from "../lib/types";
@@ -233,6 +233,27 @@ export function Vault() {
     toast(`${res.added} plays added to your Vault, filed in the ${READY_BOOK_NAME}. Open any one to change it.`);
   }
 
+  // The Ready-to-Go 11-Man Playbook, offered first. Its plays load when the coach asks for them.
+  const hasEleven = playbooks.some((b) => b.name === ELEVEN_BOOK_NAME);
+  const [addingEleven, setAddingEleven] = useState(false);
+  async function addEleven() {
+    setAddingEleven(true);
+    try {
+      const { addElevenPlaybook } = await import("../lib/readyEleven");
+      const res = await addElevenPlaybook({ tier, vaultSize: plays.length, ownerName: account?.name ?? "You", signedIn: Boolean(account) });
+      if (!res.ok) {
+        toast(res.reason, true);
+        return;
+      }
+      setTag("11-man");
+      toast(`${res.added} plays added to your Vault, filed in the ${ELEVEN_BOOK_NAME}. Open any one to change it.`);
+    } catch {
+      toast("The 11-man playbook didn't load. Check your signal and try again.", true);
+    } finally {
+      setAddingEleven(false);
+    }
+  }
+
   const clearFilters = () => (setQuery(""), setFormation(""), setType(""), setTag(""));
   const filtered = Boolean(query || formation || type || tag);
 
@@ -271,6 +292,28 @@ export function Vault() {
         </div>
 
         {tab === "mine" && <GettingStarted />}
+
+        {tab === "mine" && !hasEleven && (
+          <div className="vault-note vault-eleven">
+            <div>
+              <b>Ready-to-Go 11-Man Playbook · {ELEVEN_BOOK_SIZE} plays</b>
+              <p>
+                The 11-man offense: runs, play-action, quick game and option from I, pistol, gun, empty, bunch and
+                unbalanced sets, each with why it works in its notes. Add them all to your Vault as one playbook, then
+                change anything you like.
+              </p>
+            </div>
+            {tier.readyBook ? (
+              <button type="button" className="btn btn-primary btn-sm" onClick={addEleven} disabled={addingEleven}>
+                {addingEleven ? "Adding…" : `Add all ${ELEVEN_BOOK_SIZE}`}
+              </button>
+            ) : (
+              <Link to="/pricing" className="btn btn-primary btn-sm">
+                <Icon name="lock" size={14} /> Comes with Head Coach
+              </Link>
+            )}
+          </div>
+        )}
 
         {tab === "mine" && !hasReady && (
           <div className="vault-note vault-ready">
@@ -339,11 +382,20 @@ export function Vault() {
           </div>
           <select className="select" style={{ width: 160 }} value={formation} onChange={(e) => setFormation(e.target.value)} aria-label="Filter by formation">
             <option value="">All formations</option>
-            {FORMATIONS.map((f) => (
-              <option key={f} value={f}>
-                {f}
-              </option>
-            ))}
+            <optgroup label="11-man sets">
+              {ELEVEN_FORMATIONS.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Any game">
+              {STOCK_FORMATIONS.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </optgroup>
           </select>
           <select className="select" style={{ width: 132 }} value={type} onChange={(e) => setType(e.target.value)} aria-label="Filter by type">
             <option value="">Run, pass, defense</option>
