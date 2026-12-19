@@ -1052,7 +1052,11 @@ async function planState(
   }
   if (row?.plan === "trial") {
     if (row.trialEndsAt && row.trialEndsAt.getTime() > Date.now()) return { tier: TIERS.trial, trialEndsAt: row.trialEndsAt };
-    await db.update(profiles).set({ plan: "free", trialEndsAt: null }).where(and(eq(profiles.id, me.id), eq(profiles.plan, "trial")));
+    // trialLapsedAt keeps when it ran out, so the next morning's "your trial has ended" note (trialReminders.ts) still finds this coach.
+    await db
+      .update(profiles)
+      .set({ plan: "free", trialEndsAt: null, trialLapsedAt: row.trialEndsAt ?? new Date() })
+      .where(and(eq(profiles.id, me.id), eq(profiles.plan, "trial")));
     return { tier: TIERS.free, trialEndsAt: null };
   }
   return { tier: tierFor(row?.plan), trialEndsAt: null, ...billed };

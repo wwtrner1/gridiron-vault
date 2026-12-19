@@ -5,7 +5,7 @@
  * Pure and import-light on purpose: the edge function (netlify/edge-functions/page-metadata.ts) loads it, and
  * tests/server/structured-data.server.ts holds index.html's static copy of the offers to what `webAppOffers()` builds.
  */
-import { SITE } from "./pageMetadata.ts";
+import { PUBLIC_PAGES, SITE, getPageMetadata } from "./pageMetadata.ts";
 import { OFFERS, PUBLIC_TIERS } from "./plan.ts";
 import type { Tier } from "./plan.ts";
 import { PRICING_FAQ } from "./pricingFaq.ts";
@@ -80,10 +80,60 @@ export function pricingFaqPage() {
   };
 }
 
-/** Markup that belongs to one page only (index.html already carries what every page shares). */
+/** What kind of page each public page is, and its short name in a breadcrumb. */
+export const PAGE_KINDS: Record<string, { type: string; crumb: string }> = {
+  "/": { type: "WebPage", crumb: "Home" },
+  "/pricing": { type: "WebPage", crumb: "Plans and pricing" },
+  "/concepts": { type: "CollectionPage", crumb: "Concept Library" },
+  "/starters": { type: "CollectionPage", crumb: "Starter plays" },
+  "/tutorials": { type: "CollectionPage", crumb: "Tutorials" },
+  "/help": { type: "ContactPage", crumb: "Help and feedback" },
+  "/about": { type: "AboutPage", crumb: "About" },
+  "/privacy": { type: "WebPage", crumb: "Privacy Policy" },
+  "/terms": { type: "WebPage", crumb: "Terms of Use" },
+};
+
+const ORG = { "@id": `${SITE}/#org` };
+
+/** The page itself: its kind, title and description (the same ones in its head), part of the site, run by us. */
+export function webPage(path: string) {
+  const page = getPageMetadata(path);
+  const kind = PAGE_KINDS[path] ?? { type: "WebPage", crumb: page.title };
+  return {
+    "@context": "https://schema.org",
+    "@type": kind.type,
+    "@id": `${page.url}#webpage`,
+    url: page.url,
+    name: page.title,
+    description: page.description,
+    inLanguage: "en",
+    isPartOf: { "@id": `${SITE}/#website` },
+    publisher: ORG,
+    ...(kind.type === "AboutPage" ? { about: ORG, mainEntity: ORG } : {}),
+  };
+}
+
+/** Home, then the page: how a public page sits under the front page. */
+export function breadcrumb(path: string) {
+  const page = getPageMetadata(path);
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${SITE}/` },
+      { "@type": "ListItem", position: 2, name: PAGE_KINDS[path]?.crumb ?? page.title, item: page.url },
+    ],
+  };
+}
+
+/**
+ * Markup that belongs to one page only (index.html already carries what every page shares): each public page says
+ * what kind of page it is and where it sits, and /pricing adds the questions under its plans. Tool screens get none.
+ */
 export function pageJsonLd(pathname: string): object[] {
   const path = pathname.replace(/\/+$/, "") || "/";
-  return path === "/pricing" ? [pricingFaqPage()] : [];
+  if (PUBLIC_PAGES[path] === undefined) return [];
+  return [webPage(path), ...(path === "/" ? [] : [breadcrumb(path)]), ...(path === "/pricing" ? [pricingFaqPage()] : [])];
 }
 
 /** A JSON-LD block ready to sit in a page's head; "<" is escaped so data can never close the tag. */
