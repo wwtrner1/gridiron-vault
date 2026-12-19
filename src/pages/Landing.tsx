@@ -23,7 +23,7 @@ function ScrollToHash({ hash }: { hash: string }) {
   return null;
 }
 
-// The hero diagram (and the 56 starter plays behind it) loads right after the page, not with the app.
+// The hero diagram (and the starter plays behind it) loads right after the page, not with the app.
 const HeroPlay = lazyPage(() => import("./home/HeroPlay"), "HeroPlay");
 
 /** Plan card buttons, as labelled on the canvas. */
@@ -347,7 +347,7 @@ export function Landing() {
             <h2 id="plans-h">Start free, upgrade when it earns it</h2>
             <p>
               Sideline is free: draw your own plays, try five sample starters and print watermarked cards. Head Coach opens the full
-              56-play library, the Ready-to-Go playbook and clean whole-playbook prints.
+              106-play library, both Ready-to-Go playbooks and clean whole-playbook prints.
             </p>
           </div>
           <div className="home-plan-grid home-rv-kids">

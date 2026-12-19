@@ -127,6 +127,14 @@ const FilmRoom = lazyPage(() => import("../components/FilmRoom"), "FilmRoom");
 const PlayPreview = lazyPage(() => import("../components/PlayPreview"), "PlayPreview");
 const PlayVideo = lazyPage(() => import("../components/PlayVideo"), "PlayVideo");
 const Field3D = lazyPage(() => import("../components/Field3D"), "Field3D");
+// The starter plays (both games' drawings) download when the coach opens them in the Playbooks section.
+const PlayLibrary = lazyPage(() => import("../components/PlayLibrary"), "PlayLibrary");
+
+/**
+ * What the Playbooks section shows, for this visit: the coach's own folders or the starter plays.
+ * Until the coach picks one, an empty Vault opens on the starter plays and a Vault with plays on its folders.
+ */
+let playsViewPick: "books" | "starters" | null = null;
 
 const blankMeta: PlayMeta = {
   name: "",
@@ -1484,6 +1492,42 @@ export function Builder() {
     (t) => t.id === "style" || Object.entries(RAIL_GROUPS).some(([g, tab]) => tab === t.id && !prefs.hiddenGroups.includes(g as keyof typeof RAIL_GROUPS)),
   );
   const railTab: RailTab | null = tabs.some((t) => t.id === railTabNow) ? railTabNow : null;
+  // Opening Playbooks brings its heading to the top of the tools panel. The plays are the point of that
+  // section, and under the quick tools and the other headings they would start below the fold.
+  useEffect(() => {
+    if (railTab !== "plays") return;
+    const head = document.getElementById("dz-tab-plays");
+    const panel = document.getElementById("dz-tabpanel-plays");
+    const rail = head?.closest<HTMLElement>(".builder-rail");
+    if (!head || !panel || !rail) return;
+    const align = () => {
+      const headTop = () => head.getBoundingClientRect().top;
+      rail.scrollTop += headTop() - rail.getBoundingClientRect().top;
+      // What is pinned to the top of the panel (the modes row; the sheet's own head on a phone) now sits where it
+      // stays, so the heading goes just under it instead of behind it.
+      let under = rail.getBoundingClientRect().top;
+      for (const part of Array.from(rail.children)) {
+        if (part.contains(head)) break;
+        if (getComputedStyle(part).position === "sticky") under = Math.max(under, part.getBoundingClientRect().bottom);
+      }
+      rail.scrollTop += headTop() - under - 8;
+    };
+    align();
+    if (typeof ResizeObserver === "undefined") return;
+    // The starter list arrives a moment later and makes the panel taller: line it up again, until the coach scrolls.
+    const watch = new ResizeObserver(align);
+    watch.observe(panel);
+    const stop = () => watch.disconnect();
+    rail.addEventListener("wheel", stop, { passive: true });
+    rail.addEventListener("touchmove", stop, { passive: true });
+    const timer = window.setTimeout(stop, 1500);
+    return () => {
+      stop();
+      window.clearTimeout(timer);
+      rail.removeEventListener("wheel", stop);
+      rail.removeEventListener("touchmove", stop);
+    };
+  }, [railTab]);
   const toolButton = (t: (typeof LINE_TOOLS)[number]) => {
     const locked = !gateTool(tier, t.id).ok;
     return (
@@ -1949,6 +1993,47 @@ export function Builder() {
   const openFromTree = async (href: string) => {
     if (saving) return;
     await leaveTo(href);
+  };
+  const [playsPick, setPlaysPick] = useState(playsViewPick);
+  const playsView = playsPick ?? (plays.length ? "books" : "starters");
+  const pickPlaysView = (view: "books" | "starters") => {
+    playsViewPick = view;
+    setPlaysPick(view);
+  };
+  /**
+   * The Playbooks section's starter plays (Wes, 2026-12-18): a copy of the starter becomes the coach's own play
+   * and opens here, filed in the playbook the coach is working in (?book=). The open play's changes are saved
+   * first. With an unnamed play on the field the leave box decides, so the copy is only made once the coach
+   * leaves (`arriving`), and Stay leaves the Vault as it was.
+   */
+  const arriving = useRef<(() => void) | null>(null);
+  const openStarter = async (copy: StoredPlay) => {
+    if (saving) return;
+    const gate = gateSave(tier, plays.length);
+    if (!gate.ok) {
+      toast(gate.reason, true);
+      return;
+    }
+    const book = playbooks.find((b) => b.id === params.get("book"));
+    const href = `/build/${copy.id}${book ? `?book=${book.id}` : ""}`;
+    const file = () => {
+      store.upsertPlay(copy);
+      const filed = book && fileNewPlay(copy.id, { id: book.id });
+      toast(`Opened your copy of ${copy.name}${filed ? `, filed in ${filed.name}` : ""}. Change anything you like.`);
+    };
+    if (dirty && meta.name.trim()) {
+      if (!(await save())) return;
+      file();
+      go(href);
+      return;
+    }
+    if (dirty) {
+      arriving.current = file;
+      navigate(href);
+      return;
+    }
+    file();
+    navigate(href);
   };
 
   // Vs defense: a saved defense (or any play) faded under this one.
@@ -2593,8 +2678,22 @@ export function Builder() {
             )}
 
             {railTab === "plays" && (
-              <RailGroup id="plays" title="Your playbooks">
-                <PlaybookTree idPrefix="dz-tree" activePlayId={existing?.id ?? null} activeBookId={params.get("book")} onOpen={openFromTree} quietTitle />
+              <RailGroup id="plays" title={playsView === "books" ? "Your playbooks" : "Starter plays"}>
+                <div className="seg seg-sm dz-plays-view" role="group" aria-label="Show">
+                  <button type="button" className={playsView === "books" ? "is-on" : ""} aria-pressed={playsView === "books"} onClick={() => pickPlaysView("books")}>
+                    Your playbooks
+                  </button>
+                  <button type="button" className={playsView === "starters" ? "is-on" : ""} aria-pressed={playsView === "starters"} onClick={() => pickPlaysView("starters")}>
+                    Starter plays
+                  </button>
+                </div>
+                {playsView === "books" ? (
+                  <PlaybookTree idPrefix="dz-tree" activePlayId={existing?.id ?? null} activeBookId={params.get("book")} onOpen={openFromTree} quietTitle />
+                ) : (
+                  <Suspense fallback={<p className="dz-note">Loading the starter plays…</p>}>
+                    <PlayLibrary busy={saving} onOpen={openStarter} onShowBooks={() => pickPlaysView("books")} />
+                  </Suspense>
+                )}
               </RailGroup>
             )}
             {railTab === "style" && (
@@ -3217,18 +3316,27 @@ export function Builder() {
                 if (!(await save({ name, leaving }))) return;
                 setAskName(false);
                 if (askNew) startNew();
-                else if (leaving) leaveBlock.proceed?.();
+                else if (leaving) {
+                  arriving.current?.();
+                  arriving.current = null;
+                  leaveBlock.proceed?.();
+                }
               }}
               onLeave={() => {
                 clearDraft(); // the coach chose to drop these changes, so don't offer them back later
                 setDirty(false);
                 setAskName(false);
                 if (askNew) startNew();
-                else leaveBlock.proceed?.();
+                else {
+                  arriving.current?.();
+                  arriving.current = null;
+                  leaveBlock.proceed?.();
+                }
               }}
               onStay={() => {
                 setAskName(false);
                 setAskNew(false);
+                arriving.current = null;
                 leaveBlock.reset?.();
               }}
             />

@@ -22,7 +22,7 @@ export const GROUP_GUIDE: { id: RailId; title: string; text: string }[] = [
   { id: "shapes", title: "Shapes · Zones", text: "Zones, boxes, circles and text labels for coverage areas and notes." },
   { id: "players", title: "Offense · Defense", text: "Single players to drop on the field." },
   { id: "sets", title: "Libraries · Layers", text: "Whole formations and defenses in one tap, and the list of everything on the field." },
-  { id: "plays", title: "Your playbooks", text: "Every playbook as a folder with its plays inside. Open another play, start one in a playbook, or drag a play onto a folder." },
+  { id: "plays", title: "Your playbooks · Starter plays", text: "Every playbook as a folder with its plays inside: open another play, start one in a playbook, or drag a play onto a folder. Starter plays, the 11-man offense first, open as a copy of your own." },
 ];
 
 /** A simpler set for coaches who want the basics: draw, add players, formations. */

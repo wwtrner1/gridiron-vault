@@ -226,8 +226,13 @@ export const GUIDES: Guide[] = [
           },
           {
             title: "Routes, Players, Sets, Plays",
-            text: "Routes: every route with its depth in yards; pick one, then click a player (or just click the player on the field, see below). Under the routes are the Marks (a spotlight, the quarterback's vision cone, a callout, read numbers, a target and a no-go area, the same marks the Film Room draws) and the quarterback's 3-, 5- and 7-step drops and rollouts. Players: Offense or Defense, then tap a position to drop it or drag it to a spot. Sets: Formations drops a whole offense (5-on-5, 7-on-7, 11-man), Your sets drops the players of any formation you've saved a play with (labeled or plain, as drawn or flipped), Defense lines up a front (4-3, 4-2-5, 3-4 and more) and coverage, Blocking puts a whole line's blocks on in one click (inside zone, power, trap, slide protection…) to the left or right, Pressures puts one of the rush packages (SOB, Go, Mob, Missile, Sextra, Swing, Twist…) on the defense with the rover's Gold job, Layers lists everything, Saved play format copies one play's look to others. Playbooks: your playbook folders.",
+            text: "Routes: every route with its depth in yards; pick one, then click a player (or just click the player on the field, see below). Under the routes are the Marks (a spotlight, the quarterback's vision cone, a callout, read numbers, a target and a no-go area, the same marks the Film Room draws) and the quarterback's 3-, 5- and 7-step drops and rollouts. Players: Offense or Defense, then tap a position to drop it or drag it to a spot. Sets: Formations drops a whole offense (5-on-5, 7-on-7, 11-man), Your sets drops the players of any formation you've saved a play with (labeled or plain, as drawn or flipped), Defense lines up a front (4-3, 4-2-5, 3-4 and more) and coverage, Blocking puts a whole line's blocks on in one click (inside zone, power, trap, slide protection…) to the left or right, Pressures puts one of the rush packages (SOB, Go, Mob, Missile, Sextra, Swing, Twist…) on the defense with the rover's Gold job, Layers lists everything, Saved play format copies one play's look to others. Playbooks: your playbook folders and the starter plays (next step).",
             target: ".dz-acc", ...RAIL,
+          },
+          {
+            title: "Playbooks: your plays and the starter plays",
+            text: "Your playbooks lists every playbook as a folder: click a play to open it, + to start one in that folder. Starter plays lists the ready-made plays without leaving the Designer, the 11-man offense first and 5-on-5 flag beside it: find one by name or formation, then Open a copy makes it yours (filed in the playbook you are working in) and opens it here. Add all 50 puts the whole Ready-to-Go 11-Man Playbook in your Vault.",
+            target: "#dz-tabpanel-plays", open: [...RAIL.open, "#dz-tab-plays"], close: RAIL.close,
           },
           {
             title: "Show or hide tools",
@@ -479,7 +484,12 @@ export const GUIDES: Guide[] = [
             target: tour("vault-tabs"),
           },
           {
-            title: "Ready-to-Go playbook",
+            title: "Ready-to-Go 11-Man Playbook",
+            text: "Adds the 50-play 11-man offense (runs, play-action, quick game and option from 23 formations) to your Vault as one playbook. It disappears once you have it.",
+            target: ".vault-eleven",
+          },
+          {
+            title: "Ready-to-Go 5v5 Playbook",
             text: "Adds a complete 5v5 playbook (Spread, Trips & Bunch, Twins, Misdirection & Run) to your Vault in one click. It disappears once you have it.",
             target: ".vault-ready",
           },
@@ -855,13 +865,15 @@ export const GUIDES: Guide[] = [
     id: "starters",
     title: "Starter plays",
     path: "/starters",
-    intro: "Fifty-six ready-made plays to copy and make your own.",
+    intro: "Ready-made plays to copy and make your own: 50 for 11-man offense, 56 for 5-on-5 flag.",
     when: "Filling a playbook fast, or learning a concept.",
     sections: [
       {
         heading: "Browse and copy",
         steps: [
-          { title: "Search and filter", text: "Search names and concepts; filter by type.", target: ".search-box" },
+          { title: "Pick the game", text: "11-man opens first; 5-on-5 flag has the route tree, the flag formations and the coverages. All games shows both.", target: ".starter-games" },
+          { title: "Search and filter", text: "Search names and concepts; filter by formation and type.", target: ".search-box" },
+          { title: "On the free plan", text: "Five starter plays are open on Sideline; Show the open plays lists just those. The rest show their formation only until you are on Head Coach.", target: ".starter-lock" },
           { title: "Preview", text: "Click a play for Why it works, Best against (from the Coverage check) and Who does what.", target: ".play-grid .play-thumb" },
           { title: "Copy or open", text: "Copy to your Vault makes an editable copy; Open in the designer copies it and opens it; the folder copies it into a playbook you have or a new one you name. The starter itself never changes.", target: ".play-grid .play-actions" },
           { title: "Batch", text: "Pick several, then Copy them all, Copy to new playbook (name it and they land in it), or Export them together.", target: ".bulk-bar" },

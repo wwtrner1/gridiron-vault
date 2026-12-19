@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Modal } from "./Modal";
 import { PlayThumb } from "./PlayThumb";
 import { personnelGroups } from "../lib/personnel";
-import { FORMATION_NAMES } from "../lib/formations";
+import { formationsFor, isElevenOnly, naturalPersonnel } from "../lib/formations";
 import { FIELD_VIEWS } from "../lib/field";
 import { defaultFormation, defaultView, NEW_BOOK, planFor, setSetupWanted, setupPlayers, setupScene, setupWanted, type SetupChoice } from "../lib/playSetup";
 import type { TokenPreset } from "../lib/presets";
@@ -39,6 +39,16 @@ export function PlaySetup({ initial, books, tokens, onStart, onSkip }: Props) {
       // A defensive group is usually drawn from the defense's end; the coach can still pick the other.
       pov: planFor(personnel).side === "defense" ? "defense" : "offense",
     });
+
+  // 8-man and 6-man trim the 11-man set, so they keep to the sets every game has.
+  const formations = plan.side === "offense" ? formationsFor(plan.game).filter((n) => !plan.keep || !isElevenOnly(n)) : [];
+  const elevenSets = formations.filter(isElevenOnly);
+  const stockSets = formations.filter((n) => !isElevenOnly(n));
+  /** An 11-man set brings the personnel it is drawn for (Dallas Pro is 21); the coach can change it back after. */
+  const pickFormation = (formation: string) => {
+    const code = plan.side === "offense" && plan.game === "11" && !plan.keep ? naturalPersonnel(formation) : null;
+    set(code ? { formation, personnel: `${code} personnel` } : { formation });
+  };
 
   const finish = (start: boolean) => {
     setSetupWanted(!skipNext);
@@ -108,10 +118,23 @@ export function PlaySetup({ initial, books, tokens, onStart, onSkip }: Props) {
           {plan.side === "offense" && (
             <label className="field">
               <span>Formation</span>
-              <select className="select" value={c.formation} onChange={(e) => set({ formation: e.target.value })}>
-                {FORMATION_NAMES.map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
+              <select className="select" value={c.formation} onChange={(e) => pickFormation(e.target.value)}>
+                {elevenSets.length > 0 ? (
+                  <>
+                    <optgroup label="11-man sets">
+                      {elevenSets.map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Any game">
+                      {stockSets.map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </optgroup>
+                  </>
+                ) : (
+                  stockSets.map((n) => <option key={n}>{n}</option>)
+                )}
               </select>
             </label>
           )}

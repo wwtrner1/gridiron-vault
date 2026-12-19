@@ -4,9 +4,18 @@ import { test } from "node:test";
 import pageMetadata from "../../netlify/edge-functions/page-metadata.ts";
 import { APP_ROUTES, isAppRoute } from "../../src/lib/appRoutes.ts";
 import { CONCEPTS, PUBLIC_CONCEPTS, PUBLIC_LOOK } from "../../src/lib/concepts.ts";
-import { CONCEPT_LINES, CRAWL_PAGES, STARTER_COUNT, crawlNotFound, crawlPage } from "../../src/lib/crawlPages.ts";
+import {
+  CONCEPT_LINES,
+  CRAWL_PAGES,
+  ELEVEN_FORMATION_COUNT,
+  ELEVEN_STARTER_COUNT,
+  STARTER_COUNT,
+  crawlNotFound,
+  crawlPage,
+} from "../../src/lib/crawlPages.ts";
 import { PUBLIC_PAGES, getPageMetadata } from "../../src/lib/pageMetadata.ts";
-import { STARTERS } from "../../src/lib/starters.ts";
+import { STARTERS, starterGame } from "../../src/lib/starters.ts";
+import { ELEVEN_FORMATIONS } from "../../src/lib/types.ts";
 import { SOCIALS } from "../../src/lib/site.ts";
 
 /**
@@ -131,6 +140,8 @@ test("crawler copy: each h1 is the React page's own heading", () => {
 test("crawler copy: the concepts, the free ones and the starter count come from the library's own data", () => {
   assert.deepEqual(CONCEPT_LINES.map(([name, why]) => [name, why]), CONCEPTS.map((c) => [c.name, c.why]));
   assert.equal(STARTER_COUNT, STARTERS.length);
+  assert.equal(ELEVEN_STARTER_COUNT, STARTERS.filter((s) => starterGame(s) === "11").length);
+  assert.equal(ELEVEN_FORMATION_COUNT, ELEVEN_FORMATIONS.length);
   const free = CONCEPTS.filter((c) => PUBLIC_CONCEPTS.includes(c.id)).map((c) => c.name);
   assert.ok(CRAWL_PAGES["/concepts"].lede.some((l) => l.includes(`${free.slice(0, -1).join(", ")} and ${free.at(-1)} against ${PUBLIC_LOOK}`)));
 });

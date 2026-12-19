@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import {
   describeFormation,
-  FORMATION_NAMES,
+  formationNote,
+  formationsFor,
   GAME_TYPES,
+  isElevenOnly,
   layoutFormation,
-  LIBRARY,
   mirrorPlaced,
+  naturalPersonnel,
   PERSONNEL,
   personnelLabel,
   swapSides,
@@ -78,6 +80,10 @@ export function FormationLibrary({
   const update = (patch: Partial<Choice>) =>
     setChoice((c) => {
       const next = { ...c, ...patch };
+      // An 11-man set is drawn for 11-man only, so a smaller game goes back to a set it has.
+      if (!formationsFor(next.game).includes(next.formation)) next.formation = DEFAULT.formation;
+      // Picking an 11-man set brings the personnel it is drawn for; the coach can still change it after.
+      if (next.game === "11" && patch.formation && !patch.personnel) next.personnel = naturalPersonnel(next.formation) ?? next.personnel;
       try {
         localStorage.setItem(KEY, JSON.stringify(next));
       } catch {
@@ -91,7 +97,10 @@ export function FormationLibrary({
     return choice.flip ? mirrorPlaced(laid) : laid;
   }, [choice]);
   const shownName = choice.flip ? swapSides(choice.formation) : choice.formation;
-  const note = LIBRARY.find((f) => f.name === choice.formation)?.note ?? "";
+  const note = formationNote(choice.formation);
+  const names = formationsFor(choice.game);
+  const elevenOnly = names.filter(isElevenOnly);
+  const stock = names.filter((n) => !isElevenOnly(n));
   const label = describeFormation(choice.game, choice.personnel, choice.formation) + (choice.flip ? ", flipped left to right" : "");
 
   return (
@@ -130,11 +139,25 @@ export function FormationLibrary({
       <label className="fl-field">
         <span className="fl-label">Formation</span>
         <select className="select" value={choice.formation} onChange={(e) => update({ formation: e.target.value })}>
-          {FORMATION_NAMES.map((n) => (
-            <option key={n}>{n}</option>
-          ))}
+          {elevenOnly.length > 0 ? (
+            <>
+              <optgroup label="11-man sets">
+                {elevenOnly.map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </optgroup>
+              <optgroup label="Any game">
+                {stock.map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </optgroup>
+            </>
+          ) : (
+            stock.map((n) => <option key={n}>{n}</option>)
+          )}
         </select>
       </label>
+      {isElevenOnly(choice.formation) && note && <p className="dz-note fl-about">{note}</p>}
       <div className="fl-row">
         <span className="fl-row-label" id="fl-flip">
           Flip left/right

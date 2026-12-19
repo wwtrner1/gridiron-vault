@@ -156,8 +156,39 @@ export type StoredPlay = PlayMeta & {
 export const CANVAS_W = 1040;
 export const CANVAS_H = 660;
 
-/** Every formation name a play can carry: the Formation library's, then older names saved plays still use. */
-export const FORMATIONS = [
+/**
+ * The 11-man sets (Wes's own formations, 2026-12-18), in the Formation library's order. The drawings live in
+ * `lib/formations.ts`; the names are repeated here so a screen that only lists them (Play intel, the Vault's
+ * filter) needn't load the library. `tests/server/starters-eleven.server.ts` holds the two lists in step.
+ */
+export const ELEVEN_FORMATIONS = [
+  "Dallas Pro",
+  "Twins Nub I",
+  "Twin Pro I",
+  "Dallas Pro Pistol Right",
+  "Dallas Pro Pistol Left",
+  "Twins Dallas",
+  "Trey",
+  "Twins",
+  "Spread",
+  "Twin Slot Pistol",
+  "Twin Slot Strong Gun",
+  "Twin Slot Weak Gun",
+  "Slot Spread Pistol",
+  "Slot Spread Strong Gun",
+  "Trey Weak Gun",
+  "Twin Strong Gun",
+  "Empty Inverted Spread Twin",
+  "Empty Spread Twin",
+  "Bunch Trips Pro",
+  "Tackle Over",
+  "Tackle Over Twins",
+  "Four to One Side",
+  "Five to One Side",
+];
+
+/** The formations of any game: the Formation library's stock sets, then older names saved plays still use. */
+export const STOCK_FORMATIONS = [
   "Trips Right",
   "Trips Left",
   "Doubles",
@@ -169,16 +200,17 @@ export const FORMATIONS = [
   "Pistol",
   "Shotgun Spread",
   "Goal Line",
-  "Spread",
   "Bunch",
   "Trips",
   "Trips Stack",
-  "Twins",
   "Twins Stack",
   "Double Back",
   "Single Set",
   "Defense",
 ];
+
+/** Every formation name a play can carry. */
+export const FORMATIONS = [...STOCK_FORMATIONS, ...ELEVEN_FORMATIONS];
 
 export const ROUTE_TREE = [
   "Flat",

@@ -44,7 +44,10 @@ export const CONCEPT_LINES: ReadonlyArray<readonly [name: string, why: string]> 
 ];
 
 /** How many starter plays the library holds (lib/starters.ts STARTERS). */
-export const STARTER_COUNT = 56;
+export const STARTER_COUNT = 106;
+/** How many of them are 11-man offense (lib/starters11.ts), and the 11-man formations they are drawn from. */
+export const ELEVEN_STARTER_COUNT = 50;
+export const ELEVEN_FORMATION_COUNT = 23;
 
 const plans = PUBLIC_TIERS.map(
   (t) => `${t.name}: ${t.price} ${t.cadence}${plusTax(t.price)}. ${t.seats}. ${t.blurb}`,
@@ -117,10 +120,11 @@ export const CRAWL_PAGES: Record<string, CrawlCopy> = {
   "/starters": {
     h1: "Starter plays",
     lede: [
-      `Starter plays are ${STARTER_COUNT} plays redrawn for GridIronVault.`,
-      "They cover the route tree, ten formations with three plays each, nine run concepts and five coverage shells.",
+      `Starter plays are ${STARTER_COUNT} plays drawn for GridIronVault.`,
+      `The 11-man offense comes first: ${ELEVEN_STARTER_COUNT} runs, passes and options from ${ELEVEN_FORMATION_COUNT} formations.`,
+      "The 5-on-5 flag set follows: the route tree, ten formations with three plays each, nine run concepts and five coverage shells.",
       "Copy any of them into your Vault and change whatever you want. They are yours after that.",
-      "On the free Sideline plan, five sample starters open in full. Head Coach opens all of them.",
+      "On the free Sideline plan, five sample flag starters open in full. Head Coach opens all of them.",
     ],
     next: [
       { href: "/build", text: "Draw your own play in the designer" },
