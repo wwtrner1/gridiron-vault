@@ -75,6 +75,24 @@ test("only the count under its floor is left off", async ({ page }) => {
   await expect(band.locator("li")).toHaveText(["450 plays saved by coaches"]);
 });
 
+test("/pricing leaves no quote band behind either, and the home page keeps the quote slot above the plans", async ({ page }) => {
+  await page.route("**/api/stats", (route) => route.fulfill({ json: { coaches: 2, plays: 31 } }));
+  await page.goto("/pricing");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator(SECTIONS)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "What coaches say" })).toHaveCount(0);
+
+  // With no quote to show the home page has no band, no heading and no gap between How it works and the plans.
+  await page.goto("/");
+  await expect(page.locator(".home-voices")).toHaveCount(0);
+  const gap = await page.evaluate(() => {
+    const how = document.querySelector("#how");
+    const plans = document.querySelector(".home-plans");
+    return how && plans && how.nextElementSibling === plans;
+  });
+  expect(gap).toBe(true);
+});
+
 test("/about says who runs it with no picture or story to invent, and the footer links to it", async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto("/about");

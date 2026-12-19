@@ -339,6 +339,8 @@ export function Landing() {
           </ol>
         </section>
 
+        <Testimonials />
+
         <section className="home-plans" aria-labelledby="plans-h">
           <div className="home-band-head home-rv">
             <p className="home-eyebrow">Plans</p>
@@ -376,7 +378,6 @@ export function Landing() {
           </div>
         </section>
 
-        <Testimonials />
 
         <section className="home-cta" aria-labelledby="cta-h">
           <h2 id="cta-h">

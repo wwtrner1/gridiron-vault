@@ -1,7 +1,21 @@
 import { Link } from "react-router-dom";
 import { useSiteStats } from "../../lib/useSiteStats";
-import { COMPANY_NAME, FOUNDER, LAUNCHED, MENTIONS, TESTIMONIALS, founderPhoto, monthYear, shownMentions, shownTestimonials, usageLines } from "../../lib/trust";
-import type { Mention, SiteStats, Testimonial } from "../../lib/trust";
+import {
+  COMPANY_NAME,
+  FOUNDER,
+  LAUNCHED,
+  MENTIONS,
+  REVIEWS,
+  TESTIMONIALS,
+  founderPhoto,
+  monthYear,
+  ratingWords,
+  shownMentions,
+  shownReviews,
+  shownTestimonials,
+  usageLines,
+} from "../../lib/trust";
+import type { Mention, Review, SiteStats, Testimonial } from "../../lib/trust";
 import { SUPPORT_EMAIL } from "../../lib/site";
 import "../../styles/trust.css";
 
@@ -11,12 +25,20 @@ import "../../styles/trust.css";
  * mention that hasn't happened leaves no heading, no empty box and no placeholder behind.
  */
 
-/** The line under "Built for": this week's real numbers, then any outside mentions. Both optional; nothing at all when neither has anything to say. */
-export function ProofBand({ stats, mentions = MENTIONS }: { stats?: SiteStats | null; mentions?: readonly Mention[] } = {}) {
+/**
+ * The line under "Built for": this week's real numbers, then ratings from a review site, then any outside mentions. All
+ * optional; nothing at all when none of them has anything to say.
+ */
+export function ProofBand({
+  stats,
+  mentions = MENTIONS,
+  reviews = REVIEWS,
+}: { stats?: SiteStats | null; mentions?: readonly Mention[]; reviews?: readonly Review[] } = {}) {
   const live = useSiteStats();
   const lines = usageLines(stats === undefined ? live : stats);
   const seen = shownMentions(mentions);
-  if (!lines.length && !seen.length) return null;
+  const rated = shownReviews(reviews);
+  if (!lines.length && !seen.length && !rated.length) return null;
   return (
     <section className="home-proof" aria-label="Who is using GridIronVault">
       {lines.length > 0 && (
@@ -27,6 +49,23 @@ export function ProofBand({ stats, mentions = MENTIONS }: { stats?: SiteStats | 
             </li>
           ))}
         </ul>
+      )}
+      {rated.length > 0 && (
+        <div className="home-proof-seen home-proof-rated">
+          <p className="home-eyebrow">As reviewed on</p>
+          <ul>
+            {rated.map((r) => (
+              <li key={r.href}>
+                <a href={r.href} target="_blank" rel="noopener noreferrer">
+                  {r.label}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                <span>{ratingWords(r)}</span>
+                <time dateTime={r.date}>{monthYear(r.date)}</time>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {seen.length > 0 && (
         <div className="home-proof-seen">
@@ -49,7 +88,7 @@ export function ProofBand({ stats, mentions = MENTIONS }: { stats?: SiteStats | 
   );
 }
 
-/** Up to three coaches, in their own words, between the plans and the closing call. */
+/** Up to three coaches, in their own words, above the plans on the home page and under the plan cards on /pricing. */
 export function Testimonials({ list = TESTIMONIALS }: { list?: readonly Testimonial[] } = {}) {
   const voices = shownTestimonials(list);
   if (!voices.length) return null;

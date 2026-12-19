@@ -1,6 +1,7 @@
 /* ============================================================
    Who uses and stands behind GridIronVault: the proof band under
-   "Built for", the coach quotes, the founder note and the /about card.
+   "Built for" (ratings, mentions), the coach quotes above the plans and
+   on /pricing, the founder note and the /about card.
    (2026-12-17, site audit D3 "Trust signals and social proof".)
    Every piece is drawn only when it has something true to say, so
    none of these rules ever style an empty box. Values from tokens.css.
@@ -38,6 +39,7 @@
 .home-proof-seen a { font-family: var(--display); font-size: 18px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cyan-ink); }
 .home-proof-seen time { font-family: var(--mono); font-size: var(--fs-mono); color: var(--muted); }
 .home-proof-seen q { color: var(--ink-4); }
+.home-proof-rated li > span:not(.sr-only) { color: var(--ink-4); }
 
 /* ---- Coach quotes ---- */
 .home-voices {

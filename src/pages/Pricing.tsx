@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Icon } from "../components/Icon";
 import { MarketingFooter, MarketingNav } from "../components/Marketing";
+import { Testimonials } from "./home/TrustProof";
 import { CREATE_ACCOUNT_PATH, OFFERS, PUBLIC_TIERS, TIERS, TRIAL_DAYS, TRIAL_WORDS, firstChargeAt, plusTax } from "../lib/plan";
 import type { TierId } from "../lib/plan";
 import { useAuth } from "../lib/auth";
@@ -290,6 +291,8 @@ export function Pricing() {
             </details>
           </div>
         </section>
+
+        <Testimonials />
 
         <section className="price-compare" aria-labelledby="compare-h">
           <div className="home-band-head">
