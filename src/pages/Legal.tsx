@@ -12,7 +12,7 @@ import "../styles/legal.css";
  * players-and-kids section, which covers minors' roster data) before relying on them.
  */
 
-const UPDATED = "December 17, 2026";
+const UPDATED = "December 18, 2026";
 /** The company behind GridIronVault, exactly as filed with the Tennessee Secretary of State. */
 const COMPANY = "Vaultline Sports LLC";
 
@@ -135,8 +135,8 @@ export function Privacy() {
         </li>
         <li>
           <b>Trial reminders:</b> if you're on the free Head Coach trial, we email you twice before it ends, a few days
-          before and on its last day, at the address on your account, to say when it ends and what happens next. Nothing
-          else about you goes in them, and they stop once you pick a plan or the trial ends.
+          before and on its last day, and once the day after it ends, at the address on your account, to say when it ends
+          and what happens next. Nothing else about you goes in them, and they stop once you pick a plan.
         </li>
         <li>
           <b>Your work:</b> plays, playbooks and Call Sheets you save to your account, and while you're signed in your own drills, starred drills and practice script.
@@ -178,7 +178,7 @@ export function Privacy() {
           <b>Netlify</b> hosts the site and stores accounts, plays, team information and feedback.
         </li>
         <li>
-          <b>Resend</b> delivers the emails GridIronVault sends itself: the new-account notice to our team, the two trial
+          <b>Resend</b> delivers the emails GridIronVault sends itself: the new-account notice to our team, the trial
           reminders to you and, when a team's coaches use it, team announcements to families.
         </li>
         <li>

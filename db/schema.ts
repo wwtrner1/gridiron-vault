@@ -47,6 +47,10 @@ export const profiles = pgTable("profiles", {
   trialSoonEmailAt: timestamp("trial_soon_email_at"),
   /** When the "your trial ends today" email went. */
   trialLastEmailAt: timestamp("trial_last_email_at"),
+  /** When the trial ran out with no plan picked (its end time), written when the API drops the coach to Sideline. */
+  trialLapsedAt: timestamp("trial_lapsed_at"),
+  /** When the "your trial has ended" note went (the day after the trial runs out). Set before the send, so it goes once. */
+  trialEndedEmailAt: timestamp("trial_ended_email_at"),
 });
 
 /**
