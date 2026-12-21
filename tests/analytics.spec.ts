@@ -4,7 +4,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { quiet, signIn } from "./helpers";
 
 /**
- * HeyCatch product analytics (`main.tsx`, `lib/analytics.ts`, `components/AnalyticsIdentity.tsx`). The SDK
+ * HeyCatch product analytics (`main.tsx`, `lib/heycatch.ts`, `lib/analytics.ts`, `components/AnalyticsIdentity.tsx`). The SDK
  * ignores automated browsers, so each test hides the automation flag the way a real browser would show it and
  * answers `https://in.heycatch.ai` itself: nothing here reaches the real service. What is checked is what a
  * coach's browser puts on the wire.
@@ -139,6 +139,18 @@ test("after sign-in only the account's id is sent, never the email or name", asy
   await expect.poll(() => events.some((e) => e.event === "$identify" && e.properties.distinct_id === "u1")).toBe(true);
   await page.waitForTimeout(1500);
   expect(bodies.join("\n")).not.toMatch(/coach@example\.com/);
+});
+
+test("the SDK is its own file, not part of the first download", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  const entry = html.match(/<script[^>]+src="(\/assets\/index-[^"]+\.js)"/)![1];
+  const first = await (await request.get(entry)).text();
+  // The entry file holds our small loader and the project key, but none of the SDK (its ingest host and its
+  // log line live in the SDK's own file, which is fetched beside the app).
+  expect(first).toContain("hck_pk_");
+  expect(first).not.toContain("in.heycatch.ai");
+  expect(first).not.toContain("[HeyCatch]");
+  expect(html).not.toMatch(/modulepreload[^>]+heycatch/i);
 });
 
 test("the CSP lets the SDK reach its ingest host, and nothing else new", () => {
