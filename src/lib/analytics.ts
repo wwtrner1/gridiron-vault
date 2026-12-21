@@ -1,7 +1,7 @@
 import type { HeyCatchCapturedEvent } from "@heycatch/sdk";
 
 /**
- * HeyCatch product analytics. The SDK is started once in `main.tsx`; this file is what it is told to
+ * HeyCatch product analytics. The SDK is started once, from `main.tsx` through `lib/heycatch.ts`; this file is what it is told to
  * leave out before anything is sent (see "What we collect" on the Privacy page).
  *
  * 1. Nothing after a `#` goes out. Emailed sign-in links, a password reset and an old-address hand-off

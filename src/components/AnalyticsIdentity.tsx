@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { analytics } from "@heycatch/sdk";
 import { useAuth } from "../lib/auth";
+import { withAnalytics } from "../lib/heycatch";
 import { optedOut } from "../lib/visits";
 
 /**
@@ -16,10 +16,10 @@ export function AnalyticsIdentity() {
   useEffect(() => {
     if (optedOut()) return;
     if (id) {
-      analytics.setIdentity(id);
+      withAnalytics((analytics) => analytics.setIdentity(id));
       named.current = true;
     } else if (named.current) {
-      analytics.resetIdentity();
+      withAnalytics((analytics) => analytics.resetIdentity());
       named.current = false;
     }
   }, [id]);
