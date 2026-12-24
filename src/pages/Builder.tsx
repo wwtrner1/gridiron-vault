@@ -285,8 +285,9 @@ export function Builder() {
   const askSetup = () => {
     // Unsaved changes to a new play come first: the setup would start over on top of them.
     if (liveId || draftFor(null)) return null;
-    const state = location.state as { skipSetup?: boolean; setup?: boolean } | null;
-    const ask = state?.setup || (!state?.skipSetup && setupWanted());
+    const state = location.state as { skipSetup?: boolean; setup?: boolean; welcome?: boolean } | null;
+    // A coach who just made their account always gets the setup: it is how their first play starts.
+    const ask = state?.setup || state?.welcome || (!state?.skipSetup && setupWanted());
     return ask ? lastChoice(params.get("book"), playbooks) : null;
   };
   const [setup, setSetup] = useState<SetupChoice | null>(() => (id ? null : askSetup()));
@@ -3810,6 +3811,7 @@ export function Builder() {
           books={playbooks}
           tokens={offense}
           onStart={startSetup}
+          welcome={(location.state as { welcome?: boolean } | null)?.welcome === true}
           onSkip={() => {
             setSetupOn(setupWanted());
             setSetup(null);

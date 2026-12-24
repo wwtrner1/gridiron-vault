@@ -4,6 +4,7 @@ import { PlayThumb } from "./PlayThumb";
 import { personnelGroups } from "../lib/personnel";
 import { formationsFor, isElevenOnly, naturalPersonnel } from "../lib/formations";
 import { FIELD_VIEWS } from "../lib/field";
+import { TRIAL_DAYS } from "../lib/plan";
 import { defaultFormation, defaultView, NEW_BOOK, planFor, setSetupWanted, setupPlayers, setupScene, setupWanted, type SetupChoice } from "../lib/playSetup";
 import type { TokenPreset } from "../lib/presets";
 import type { FieldView } from "../lib/types";
@@ -15,6 +16,8 @@ type Props = {
   onStart: (choice: SetupChoice) => void;
   /** Close without setting anything up: a blank field. */
   onSkip: () => void;
+  /** A coach who just made their account: say the trial is on and that this is their first play. */
+  welcome?: boolean;
 };
 
 /**
@@ -22,7 +25,7 @@ type Props = {
  * field opens with that personnel already lined up. Everything starts on the
  * coach's last picks, so a repeat play is a name and Enter.
  */
-export function PlaySetup({ initial, books, tokens, onStart, onSkip }: Props) {
+export function PlaySetup({ initial, books, tokens, onStart, onSkip, welcome = false }: Props) {
   const [c, setC] = useState(initial);
   const [skipNext, setSkipNext] = useState(() => !setupWanted());
   const set = (patch: Partial<SetupChoice>) => setC((now) => ({ ...now, ...patch }));
@@ -87,6 +90,12 @@ export function PlaySetup({ initial, books, tokens, onStart, onSkip }: Props) {
           }
         }}
       >
+        {welcome && (
+          <p className="ps-welcome" role="status">
+            <b>Welcome, Coach. Your {TRIAL_DAYS}-day Head Coach trial is on, no card.</b> Start with your first play: name it, pick
+            your players and a formation, then open the field and draw the routes.
+          </p>
+        )}
         <label className="field">
           <span>Play name</span>
           <input

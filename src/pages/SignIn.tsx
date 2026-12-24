@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Icon } from "../components/Icon";
 import { PlayThumb } from "../components/PlayThumb";
-import { authMessage, useAuth } from "../lib/auth";
+import { authMessage, FIRST_PLAY, useAuth } from "../lib/auth";
 import { TRIAL_DAYS } from "../lib/plan";
 import { STARTERS, starterScene } from "../lib/starters";
 import { useStore } from "../lib/store";
@@ -42,8 +42,9 @@ export function SignIn() {
         navigate("/vault");
       } else if (tab === "up") {
         if (password.length < 8) throw new Error("short-password");
-        const message = await signUp(email.trim(), password, name.trim() || "Coach");
-        setNotice(message);
+        const { signedIn, message } = await signUp(email.trim(), password, name.trim() || "Coach");
+        if (signedIn) navigate(FIRST_PLAY.to, { state: FIRST_PLAY.state });
+        else setNotice(message);
       } else {
         await sendReset(email.trim());
         setNotice("Reset link sent. Check your inbox — it expires in an hour.");

@@ -4,7 +4,8 @@ import { errorsOf, quiet } from "./helpers";
 /**
  * The links Identity emails: a password-reset link signs the coach in and
  * asks for the new password (short one refused, Later keeps the session), a
- * confirmation link signs the coach in and reports the sign-in, and a link
+ * confirmation link signs the coach in, reports the sign-in and opens their
+ * first play in the Designer, and a link
  * Identity refuses (expired or already used) says so and points to sign in
  * instead of landing on the page as if nothing happened.
  */
@@ -81,16 +82,19 @@ test("Escape on the new-password dialog keeps the coach signed in for now", asyn
   expect(errors).toEqual([]);
 });
 
-test("a confirmation link signs the coach in and reports the sign-in", async ({ page, context }) => {
+test("a confirmation link signs the new coach in, reports the sign-in and opens their first play", async ({ page, context }) => {
   const errors = errorsOf(page);
   const calls: string[] = [];
   await identity(context, calls);
-  await page.goto("/vault#confirmation_token=good");
-  await expect(page.getByRole("button", { name: "Sign out of Coach Reyes" })).toBeVisible();
+  // The link lands on the home page; a new coach goes straight to the Designer's New play setup with the welcome.
+  await page.goto("/#confirmation_token=good");
   expect(calls).toContain("POST verify signup good");
   await expect.poll(() => calls.filter((c) => c === "API POST /api/me/signin").length).toBe(1);
-  await expect(page).toHaveURL(/\/vault$/);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/build$/);
+  const setup = page.getByRole("dialog", { name: "New play" });
+  await expect(setup.getByRole("status")).toContainText("Welcome, Coach. Your 14-day Head Coach trial is on, no card.");
+  await setup.getByRole("button", { name: "Open the field" }).click();
+  await expect(setup).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
