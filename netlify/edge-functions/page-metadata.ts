@@ -58,6 +58,9 @@ export const config: Config = {
   excludedPath: [
     "/.netlify/*", "/api/*", "/assets/*", "/fonts/*", "/pdfjs/*", "/brand/*", "/clips/*",
     "/guides/*", "/blog", "/blog/*", "/email/*", "/sw.js", "/handoff.js", "/manifest.webmanifest",
-    "/*.png", "/*.webp", "/*.jpg", "/*.xml", "/*.txt",
+    "/*.png", "/*.webp", "/*.jpg",
+    // The real text files by name, never "/*.txt" or "/*.xml": a text file that isn't there has to reach this
+    // function to be answered 404 instead of the app shell with a 200.
+    "/robots.txt", "/llms.txt", "/sitemap.xml", "/e1b9bcea990b845862720483b9523a7b.txt",
   ],
 };

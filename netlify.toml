@@ -44,6 +44,14 @@
   to = "/about"
   status = 301
 
+# The guides are files, so a guide address with no file behind it is a real 404, not the app shell with a 200 (a search
+# engine reads that as a page). A guide that exists is served before any of these rules. The page-metadata edge function,
+# which answers the 404 for every other unknown address, never sees /guides.
+[[redirects]]
+  from = "/guides/*"
+  to = "/index.html"
+  status = 404
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
