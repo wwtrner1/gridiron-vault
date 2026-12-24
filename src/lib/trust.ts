@@ -1,6 +1,9 @@
 /**
- * Trust signals for the public pages (a site audit's "trust signals and social proof" finding, 2026-12-17): real numbers, the
- * coach behind the site, coaches' own words, outside mentions and ratings from a review site.
+ * Trust signals for the public pages (a site audit's "trust signals and social proof" finding, 2026-12-17): real numbers,
+ * coaches' own words, outside mentions and ratings from a review site.
+ *
+ * The site names the company, never the person who runs it (the owner's standing rule, 2026-12-24): no founder's name,
+ * picture, story or personal page goes on any public page or into its markup, even when an audit asks for one.
  *
  * The rule for every piece here is the same: it shows only when it is true and there is enough of it, and says nothing
  * otherwise. Nothing is made up and nothing is rounded up. The lists below start empty on purpose; the owner adds a
@@ -161,38 +164,4 @@ export function shownReviews(list: readonly Review[]): Review[] {
 export function ratingWords(r: Pick<Review, "rating" | "count">): string {
   const tenths = Math.floor(r.rating * 10 + 1e-9) / 10;
   return `${tenths.toFixed(1)} out of 5 from ${WORDS.format(r.count)} reviews`;
-}
-
-/* -------------------------------------------------------------- the founder */
-
-export type Founder = {
-  name: string;
-  role: string;
-  /** A picture under /public ("/about/wes.webp"). Empty hides the picture; nothing stands in for it. */
-  photo: string;
-  /** Describes the picture for a screen reader. */
-  photoAlt: string;
-  /** Why it was built, in his own words, one paragraph each. Empty hides the section. About 150 words reads well. */
-  story: readonly string[];
-  /** His own pages (a personal X or LinkedIn), as [label, address]. The company's accounts are in site.ts and always show. */
-  links: ReadonlyArray<readonly [label: string, url: string]>;
-};
-
-export const FOUNDER: Founder = {
-  name: "Wes",
-  role: "Coach and founder",
-  photo: "",
-  photoAlt: "",
-  story: [],
-  links: [],
-};
-
-/** The picture, only if it is a path on this site. */
-export function founderPhoto(f: Pick<Founder, "photo">): string {
-  return f.photo.startsWith("/") ? f.photo : "";
-}
-
-/** Paragraphs that have words in them. */
-export function founderStory(f: Pick<Founder, "story">): string[] {
-  return f.story.map((p) => p.trim()).filter(Boolean);
 }

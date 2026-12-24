@@ -1,19 +1,16 @@
 import { Link } from "react-router-dom";
 import { MarketingFooter, MarketingNav } from "../components/Marketing";
 import { SOCIALS, SOCIAL_HANDLE, SUPPORT_EMAIL } from "../lib/site";
-import { COMPANY_NAME, FOUNDER, LAUNCHED, founderPhoto, founderStory } from "../lib/trust";
+import { COMPANY_NAME, LAUNCHED } from "../lib/trust";
 import "../styles/home.css";
 import "../styles/help.css";
 import "../styles/trust.css";
 
 /*
- * Who is behind GridIronVault. Everything here is a fact the site already stands on (who runs it, the company, when it
- * opened, how to reach it); the coach's picture, his own words about why he built it and his personal pages come from
- * FOUNDER in src/lib/trust.ts and stay out of the page until they are filled in.
+ * Who makes GridIronVault. Everything here is a fact the site already stands on (the company, when it opened, how to reach
+ * it). It names the company, never the person who runs it: no name, picture or personal page (the owner's rule, 2026-12-24).
  */
 export function About() {
-  const photo = founderPhoto(FOUNDER);
-  const story = founderStory(FOUNDER);
   return (
     <div className="marketing">
       <a className="skip-link" href="#main">
@@ -34,20 +31,14 @@ export function About() {
 
         <div className="help-body">
           <article className="help-card about-founder" aria-labelledby="about-who-h">
-            {photo && <img className="about-photo" src={photo} alt={FOUNDER.photoAlt} width={160} height={160} />}
             <div className="about-text">
-              <p className="home-eyebrow">The coach behind it</p>
-              <h2 id="about-who-h">{FOUNDER.name}</h2>
-              <p className="about-role">
-                {FOUNDER.role}, {COMPANY_NAME}
-              </p>
+              <p className="home-eyebrow">Who makes it</p>
+              <h2 id="about-who-h">{COMPANY_NAME}</h2>
+              <p className="about-role">A Tennessee company</p>
               <p>
-                {FOUNDER.name}, a coach, builds and runs GridIronVault through {COMPANY_NAME}, a Tennessee company. The site opened on{" "}
+                GridIronVault is built by a football coach and run through {COMPANY_NAME}, a Tennessee company. The site opened on{" "}
                 {LAUNCHED}, so it is young. If something doesn't work the way a coach would expect, tell us; that is how it gets better.
               </p>
-              {story.map((p) => (
-                <p key={p}>{p}</p>
-              ))}
             </div>
           </article>
 
@@ -65,7 +56,7 @@ export function About() {
               <h2>Follow along</h2>
               <p>Plays, tips and what's new, at {SOCIAL_HANDLE}.</p>
               <ul className="about-links">
-                {[...FOUNDER.links, ...SOCIALS].map(([label, url]) => (
+                {SOCIALS.map(([label, url]) => (
                   <li key={url}>
                     <a href={url} target="_blank" rel="noopener noreferrer">
                       {label}

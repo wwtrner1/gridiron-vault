@@ -37,6 +37,13 @@
 
 # The app is a single-page React router. Every unmatched path has to reach
 # index.html so /build/:id and /vault resolve on a hard refresh.
+# The guides once had an author page named after the person who runs the site. It is gone (the site names the company,
+# never the person: the owner's rule, 2026-12-24) and its old address goes to /about, so a saved link still lands.
+[[redirects]]
+  from = "/guides/authors/*"
+  to = "/about"
+  status = 301
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

@@ -41,11 +41,11 @@ Prices are in US dollars and do not include sales tax. Full comparison table and
 - [Glossary](https://gridiron-vault.com/guides/flag-football-glossary/): 36 terms every coach should know.
 - [GridIronVault vs Football Play Card](https://gridiron-vault.com/guides/gridironvault-vs-football-play-card/): prices and features side by side, with what Football Play Card does better.
 - [GridIronVault vs FirstDown PlayBook](https://gridiron-vault.com/guides/gridironvault-vs-firstdown-playbook/): prices and features side by side, with what FirstDown PlayBook does better.
-- [About the author](https://gridiron-vault.com/guides/authors/wes/): Wes, the coach and founder who writes the guides, how he writes them and the rulebooks they cite.
 
 ## Company and support
 
 - [Privacy Policy](https://gridiron-vault.com/privacy): how coaches' and players' data is handled.
 - [Terms of Use](https://gridiron-vault.com/terms): the terms for using GridIronVault.
 - [Help and feedback](https://gridiron-vault.com/help): ask a question or tell us what to build next.
+- [About us](https://gridiron-vault.com/about): who makes GridIronVault, built by a football coach and run through Vaultline Sports LLC in Tennessee.
 - GridIronVault is a Vaultline Sports LLC product. Support: support@gridiron-vault.com
