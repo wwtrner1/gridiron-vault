@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import pageMetadata from "../../netlify/edge-functions/page-metadata.ts";
+import pageMetadata, { config as pageMetadataConfig } from "../../netlify/edge-functions/page-metadata.ts";
 import { APP_ROUTES, isAppRoute } from "../../src/lib/appRoutes.ts";
 import { CONCEPTS, PUBLIC_CONCEPTS, PUBLIC_LOOK } from "../../src/lib/concepts.ts";
 import {
@@ -82,6 +82,33 @@ test("edge function: an address the app has no screen for is a real 404 with the
   assert.ok(crawlNotFound().includes("The link you followed does not point anywhere. Here is where most coaches were headed."));
 });
 
+test("edge function: a text or XML file that isn't there is a 404 too, and the real ones pass through untouched", async () => {
+  for (const path of ["/missing-file.txt", "/nope.xml", "/ads.txt"]) {
+    assert.equal((await serve(path)).status, 404, path);
+  }
+  // Only the real files skip the function, by name: a wildcard would hand a missing one the app shell with a 200.
+  const excluded = [pageMetadataConfig.excludedPath ?? []].flat() as string[];
+  assert.ok(!excluded.some((p) => /\*\.(txt|xml)$/.test(p)), "no wildcard for text files");
+  const { readdirSync } = await import("node:fs");
+  for (const file of readdirSync(new URL("../../public", import.meta.url)).filter((f) => /\.(txt|xml)$/.test(f))) {
+    assert.ok(excluded.includes(`/${file}`), `/${file} skips the function`);
+  }
+  // One that is added later and not listed still comes through as it is.
+  const text = new Response("plain", { headers: { "content-type": "text/plain" } });
+  const res = (await pageMetadata(new Request("https://gridiron-vault.com/new.txt"), { next: async () => text } as never)) as Response;
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), "plain");
+});
+
+test("netlify.toml: a guide address with no file behind it is a 404, after the author redirect and before the catch-all", () => {
+  const toml = read("netlify.toml");
+  const [author, guides, all] = ['from = "/guides/authors/*"', 'from = "/guides/*"', 'from = "/*"'].map((rule) => toml.indexOf(rule));
+  assert.ok(author > 0 && author < guides && guides < all, "the rules are in that order");
+  const rule = toml.slice(guides, toml.indexOf("[[", guides));
+  assert.match(rule, /to = "\/index\.html"\s+status = 404/);
+  assert.ok(!rule.includes("force"), "a guide that exists is served first");
+});
+
 test("edge function: app screens answer 200, and tool screens get no crawler copy", async () => {
   for (const path of ["/build", "/build/abc", "/vault", "/account", "/team/abc", "/index.html"]) {
     const res = await serve(path);
@@ -116,6 +143,18 @@ test("crawler copy: one h1, a definition first, short sentences, two to five lin
       assert.ok(root.includes(`href="${href}"`), `${path} links to ${href}`);
     }
     assert.ok(root.startsWith('<div class="crawl">'), `${path}: wrapped so the stylesheet can hide it`);
+  }
+});
+
+test("crawler copy: every picture is a real file, sized and described", async () => {
+  const { existsSync } = await import("node:fs");
+  const pictured = Object.entries(CRAWL_PAGES).filter(([, copy]) => copy.figure);
+  assert.deepEqual(pictured.map(([path]) => path).sort(), ["/", "/concepts", "/starters", "/tutorials"]);
+  for (const [path, { figure }] of pictured) {
+    assert.ok(existsSync(new URL(`../../public${figure!.src}`, import.meta.url)), `${path}: ${figure!.src} is in public`);
+    assert.ok(figure!.alt.split(/\s+/).length >= 12, `${path}: the picture is described`);
+    const page = await (await serve(path)).text();
+    assert.match(page, new RegExp(`<figure><img src="${figure!.src}" alt="[^"]+" width="\\d+" height="\\d+" loading="lazy"`), path);
   }
 });
 
@@ -194,6 +233,28 @@ test("guides: each credits GridIronVault as its author, links /about from the by
     }
     const title = page.match(/<title>([^<]*)<\/title>/)?.[1] ?? "";
     assert.ok(title.length >= 30 && title.length <= 60, `${path}: title is ${title.length} characters`);
+  }
+});
+
+test("guides: each opens by saying what it covers, shows a breadcrumb that matches its markup, and is linked from other guides", () => {
+  const guides = [...sitemap.matchAll(/<loc>https:\/\/gridiron-vault\.com(\/guides\/[^<]*)<\/loc>/g)].map((m) => m[1]);
+  const pages = new Map(guides.map((path) => [path, read(`public${path}index.html`)]));
+  assert.ok(pages.has("/guides/") && pages.size >= 15);
+  for (const [path, page] of pages) {
+    const main = between(page, '<main class="g-main">', "</main>");
+    // The first paragraph under the byline answers the title: "X is …", "X are …", "X defines …".
+    const opening = main.match(/<p class="g-byline">[\s\S]*?<\/p>\s*<p>([\s\S]*?)<\/p>/)?.[1].replace(/<[^>]*>/g, "") ?? "";
+    assert.match(opening.split(/[.:]\s/)[0], /\b(is|are|means|defines)\b/, `${path}: opens with "${opening.slice(0, 60)}"`);
+    assert.ok(!/^(It|This|These|They|That|Those|We)\b/.test(opening), `${path}: the opening names its subject`);
+    // The breadcrumb a coach sees and the one in the markup end on the same page.
+    const crumbs = [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).filter((b) => b["@type"] === "BreadcrumbList");
+    assert.equal(crumbs.length, 1, `${path}: one BreadcrumbList`);
+    const last = crumbs[0].itemListElement.at(-1);
+    assert.equal(last.item, `https://gridiron-vault.com${path}`, `${path}: its last crumb is the page`);
+    assert.ok(main.includes(`<span aria-current="page">${path === "/guides/" ? "Guides" : ""}`), `${path}: the breadcrumb is on the page`);
+    if (path === "/guides/") continue;
+    const from = [...pages].filter(([other, html]) => other !== path && other !== "/guides/" && html.includes(`href="${path}"`));
+    assert.ok(from.length >= 2, `${path}: ${from.length} other guides link to it`);
   }
 });
 

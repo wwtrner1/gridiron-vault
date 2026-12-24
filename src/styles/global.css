@@ -55,6 +55,9 @@ html.js .crawl { display: none; }
 .crawl { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; line-height: 1.55; color: var(--ink); }
 .crawl a { color: var(--cyan-ink); }
 .crawl ul { padding-left: 1.2em; }
+.crawl figure { margin: 24px 0; }
+.crawl img { display: block; width: 100%; height: auto; border: 1px solid var(--border); }
+.crawl figcaption { margin-top: 6px; font-size: 0.95em; }
 .crawl li + li { margin-top: 6px; }
 .crawl-top nav ul, .crawl-foot nav ul { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; padding: 0; }
 .crawl-top nav li + li, .crawl-foot nav li + li { margin-top: 0; }

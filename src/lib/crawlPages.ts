@@ -23,12 +23,15 @@ import { SUPPORT_EMAIL } from "./site.ts";
 import { COMPANY_NAME, LAUNCHED } from "./trust.ts";
 
 type Link = { href: string; text: string };
+type Figure = { src: string; alt: string; width: number; height: number; caption: string };
 type Section = { heading: string; paragraphs?: string[]; items?: string[]; questions?: { q: string; a: string }[] };
 export type CrawlCopy = {
   /** The React page's h1, word for word. */
   h1: string;
   /** The opening: the first sentence says what the page is. */
   lede: string[];
+  /** One picture of what the page is about, from public/shots, or public/clips, described for a reader who can't see it. */
+  figure?: Figure;
   sections?: Section[];
   /** Two to five places a coach goes from here, each named for what is there. */
   next: Link[];
@@ -62,6 +65,13 @@ export const CRAWL_PAGES: Record<string, CrawlCopy> = {
       "Then teach it in the 3D Film Room. Print the wristband, the call sheet or the binder page.",
       `Free to start: ${TRIAL_WORDS.long}`,
     ],
+    figure: {
+      src: "/shots/designer.webp",
+      alt: "The GridIronVault Designer with a 5-on-5 play on a half field: receivers and a center on the line of scrimmage, the quarterback behind them, the first-read route in cyan and the drawing tools down the left side.",
+      width: 960,
+      height: 600,
+      caption: "The Designer: draw a play on a real field with every route at its real depth.",
+    },
     sections: [
       {
         heading: "How does it work?",
@@ -85,7 +95,7 @@ export const CRAWL_PAGES: Record<string, CrawlCopy> = {
   "/pricing": {
     h1: "Pick the plan that matches your staff",
     lede: [
-      `GridIronVault has ${PUBLIC_TIERS.length} plans for football coaches.`,
+      `Pricing for GridIronVault is ${PUBLIC_TIERS.length} plans for football coaches, starting with a free one.`,
       "Every plan draws plays with the same tools.",
       "What changes is how many plays you keep, how many coaches share them, and how clean it prints.",
       TRIAL_WORDS.long,
@@ -109,6 +119,13 @@ export const CRAWL_PAGES: Record<string, CrawlCopy> = {
       "Each lesson shows the look, the zones, the call, the snap, the read and each player's job.",
       "Smash, Flood and Mesh against Cover 3 are free to watch and free to share with your players.",
     ],
+    figure: {
+      src: "/shots/film-room.webp",
+      alt: "The GridIronVault Concept Library with 5-on-5, 7-on-7 and 11-man tabs, showing Smash, Flood and Mesh drawn as diagrams with a short note on how each one works.",
+      width: 960,
+      height: 600,
+      caption: "Every concept is drawn for the game you pick.",
+    },
     sections: [{ heading: "Which concepts are in the library?", items: CONCEPT_LINES.map(([name, why]) => `${name}: ${why}`) }],
     next: [
       { href: "/guides/flag-football-plays-vs-zone/", text: "Flag football plays that beat zone coverage" },
@@ -126,6 +143,13 @@ export const CRAWL_PAGES: Record<string, CrawlCopy> = {
       "Copy any of them into your Vault and change whatever you want. They are yours after that.",
       "On the free Sideline plan, five sample flag starters open in full. Head Coach opens all of them.",
     ],
+    figure: {
+      src: "/shots/starters.webp",
+      alt: "The GridIronVault Starter plays library: 50 11-man plays and 56 flag plays, with buttons for each game, pass and run filters and a formation list, above cards for Dallas Pro Iso, Power O, Toss Sweep and Play-Action Post, each with its diagram and a Copy button.",
+      width: 960,
+      height: 600,
+      caption: "Pick a game, then search the plays or filter them by formation and type.",
+    },
     next: [
       { href: "/build", text: "Draw your own play in the designer" },
       { href: "/guides/flag-football-formations/", text: "Flag football formations explained" },
@@ -141,6 +165,13 @@ export const CRAWL_PAGES: Record<string, CrawlCopy> = {
       "Take a tour and each button lights up in turn.",
       "Or use the ? at the top of any screen for that screen's list.",
     ],
+    figure: {
+      src: "/clips/wristbands.jpg",
+      alt: "The Wristbands tour in GridIronVault, step 2 of 17: the Print cards button is lit up with a note that says it builds the wristband PDF from your settings.",
+      width: 960,
+      height: 540,
+      caption: "A tour lights up one button at a time and says what it does.",
+    },
     next: [
       { href: "/build", text: "Open the play designer and take its tour" },
       { href: "/guides/flag-football-play-designer/", text: "How to draw a flag football play" },
@@ -263,6 +294,9 @@ function section(s: Section): string {
   ].join("");
 }
 
+const figure = (f: Figure): string =>
+  `<figure><img src="${esc(f.src)}" alt="${esc(f.alt)}" width="${f.width}" height="${f.height}" loading="lazy" decoding="async" /><figcaption>${esc(f.caption)}</figcaption></figure>`;
+
 function frame(main: string): string {
   return [
     `<div class="crawl">`,
@@ -283,6 +317,7 @@ export function crawlPage(pathname: string): string {
     [
       `<h1>${esc(copy.h1)}</h1>`,
       ...copy.lede.map((p) => `<p>${esc(p)}</p>`),
+      copy.figure ? figure(copy.figure) : "",
       ...(copy.sections ?? []).map(section),
       `<h2>Where to go next</h2>`,
       list(copy.next.map(link)),
