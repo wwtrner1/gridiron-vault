@@ -1,7 +1,7 @@
-import { StrictMode } from "react";
+import { StrictMode, useCallback } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import { AuthProvider } from "./lib/auth";
+import { createBrowserRouter, RouterProvider, useNavigate } from "react-router-dom";
+import { AuthProvider, FIRST_PLAY } from "./lib/auth";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { startAnalytics } from "./lib/heycatch";
@@ -17,6 +17,19 @@ import "./lib/install";
 // gridiron-vault.com; the app stays asleep there so it can't write over what is being carried.
 const handingOff = (window as unknown as { __g1vHandoff?: boolean }).__g1vHandoff === true;
 
+/**
+ * The sign-in provider, with the router's navigate handed in. lib/auth.tsx can't import react-router itself: the API
+ * function loads that file, and a router import there takes the whole API down (see the note at the top of auth.tsx).
+ */
+function Auth({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
+  const onFirstPlay = useCallback(
+    () => navigate(FIRST_PLAY.to, { replace: true, state: FIRST_PLAY.state }),
+    [navigate],
+  );
+  return <AuthProvider onFirstPlay={onFirstPlay}>{children}</AuthProvider>;
+}
+
 if (!handingOff) {
   // HeyCatch product analytics: its file starts loading now, beside the app, so it is not part of the first
   // download (lib/heycatch.ts has the details and the key).
@@ -28,9 +41,9 @@ if (!handingOff) {
       path: "*",
       element: (
         <ErrorBoundary scope="app">
-          <AuthProvider>
+          <Auth>
             <App />
-          </AuthProvider>
+          </Auth>
         </ErrorBoundary>
       ),
     },
