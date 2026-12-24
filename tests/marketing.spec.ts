@@ -115,7 +115,7 @@ test("the home page's nav, hero, plans and footer link where they say, every gui
   const footer = page.locator("footer.mkt");
   await expect(footer.getByRole("heading", { level: 3 })).toHaveText(["Product", "Learn", "Account", "Support"]);
   await expect(footer.getByRole("navigation", { name: "Product" }).getByRole("link")).toHaveText(["Designer", "Call Sheet", "The Vault", "Playbooks"]);
-  await expect(footer.getByRole("navigation", { name: "Support" }).getByRole("link")).toHaveText(["About the founder", "Contact us", "Tell us what to improve →", "Privacy Policy", "Terms of Use"]);
+  await expect(footer.getByRole("navigation", { name: "Support" }).getByRole("link")).toHaveText(["About us", "Contact us", "Tell us what to improve →", "Privacy Policy", "Terms of Use"]);
   const learn = footer.getByRole("navigation", { name: "Learn" });
   await expect(learn.locator('a[href^="/guides/"]')).toHaveCount(FOOTER_GUIDES.length);
   for (const g of FOOTER_GUIDES) await expect(learn.locator(`a[href="${g}"]`)).toHaveCount(1);

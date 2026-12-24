@@ -20,7 +20,7 @@ import { PUBLIC_PAGES, SITE } from "./pageMetadata.ts";
 import { PUBLIC_TIERS, TRIAL_WORDS, plusTax } from "./plan.ts";
 import { PRICING_FAQ } from "./pricingFaq.ts";
 import { SUPPORT_EMAIL } from "./site.ts";
-import { COMPANY_NAME, FOUNDER, LAUNCHED } from "./trust.ts";
+import { COMPANY_NAME, LAUNCHED } from "./trust.ts";
 
 type Link = { href: string; text: string };
 type Section = { heading: string; paragraphs?: string[]; items?: string[]; questions?: { q: string; a: string }[] };
@@ -168,11 +168,11 @@ export const CRAWL_PAGES: Record<string, CrawlCopy> = {
     lede: [
       "GridIronVault is a playbook studio for football coaches, built around flag football.",
       "Draw the play, print the wristband, teach it to your team.",
-      `${FOUNDER.name}, a coach, builds and runs it through ${COMPANY_NAME}, a Tennessee company.`,
+      `A football coach builds it and runs it through ${COMPANY_NAME}, a Tennessee company.`,
       `The site opened on ${LAUNCHED}.`,
     ],
     next: [
-      { href: "/guides/authors/wes/", text: `Guides ${FOUNDER.name} has written` },
+      { href: "/guides/", text: "Flag football coaching guides" },
       { href: "/help", text: "Send us a question or an idea" },
       { href: `mailto:${SUPPORT_EMAIL}`, text: `Email ${SUPPORT_EMAIL}` },
       { href: "/pricing", text: "Plans and prices" },
@@ -241,7 +241,7 @@ const SITE_LINKS: Link[] = [
   { href: "/tutorials", text: "Tutorials" },
   { href: "/guides/", text: "Flag football guides" },
   { href: "/partners", text: "Partners" },
-  { href: "/about", text: "About the founder" },
+  { href: "/about", text: "About us" },
   { href: "/help", text: "Help and feedback" },
   { href: `mailto:${SUPPORT_EMAIL}`, text: `Contact: ${SUPPORT_EMAIL}` },
   { href: "/privacy", text: "Privacy Policy" },

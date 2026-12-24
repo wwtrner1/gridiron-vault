@@ -154,16 +154,16 @@ test("titles and descriptions: every public page's title is 30 to 60 characters 
   }
 });
 
-test("home page markup: the company names its founder and at least three of its own accounts", () => {
+test("home page markup: the company names at least three of its own accounts and no person", () => {
   const graph = [...shell.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
   const org = graph.find((b: { "@type": string }) => b["@type"] === "Organization");
   assert.ok(org.sameAs.length >= 3);
   assert.deepEqual([...org.sameAs].sort(), SOCIALS.map(([, url]) => url).sort());
-  assert.equal(org.founder["@type"], "Person");
+  assert.equal(org.founder, undefined, "the site names the company, never the person who runs it");
   assert.ok(graph.some((b: { "@type": string }) => b["@type"] === "WebSite"));
 });
 
-test("sitemap: every address has a date, each guide's date is its own dateModified, and the author page is listed", () => {
+test("sitemap: every address has a date and each guide's date is its own dateModified", () => {
   const entries = [...sitemap.matchAll(/<url><loc>https:\/\/gridiron-vault\.com([^<]*)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?<\/url>/g)];
   assert.equal(entries.length, (sitemap.match(/<url>/g) ?? []).length, "every entry has the one-line shape");
   for (const [, path, lastmod] of entries) {
@@ -174,21 +174,56 @@ test("sitemap: every address has a date, each guide's date is its own dateModifi
       assert.equal(modified?.slice(0, 10), lastmod, `${path}: sitemap date is the page's dateModified`);
     }
   }
-  assert.ok(entries.some(([, path]) => path === "/guides/authors/wes/"));
+  assert.ok(!entries.some(([, path]) => path.startsWith("/guides/authors/")), "no author page is listed");
 });
 
-test("guides: each names its author as a Person with a page, and cites its sources", () => {
+test("guides: each credits GridIronVault as its author, links /about from the byline, and keeps the site's footer", () => {
   const guides = [...sitemap.matchAll(/<loc>https:\/\/gridiron-vault\.com(\/guides\/[^<]+)<\/loc>/g)].map((m) => m[1]);
   assert.ok(guides.length >= 15);
-  for (const path of guides.filter((p) => p !== "/guides/authors/wes/")) {
+  for (const path of guides) {
     const page = read(`public${path}index.html`);
-    assert.ok(page.includes('"author"'), `${path}: author markup`);
-    assert.ok(page.includes('"@type": "Person"') || page.includes('"@type":"Person"'), `${path}: author is a Person`);
-    assert.ok(page.includes('href="/guides/authors/wes/"'), `${path}: links the author page`);
+    const authors = [...page.matchAll(/"author":\s*(\{[^}]*\})/g)].map((m) => JSON.parse(m[1]));
+    assert.ok(authors.length >= 1, `${path}: author markup`);
+    for (const author of authors) {
+      assert.deepEqual(author, { "@type": "Organization", "@id": "https://gridiron-vault.com/#org", "name": "GridIronVault", "url": "https://gridiron-vault.com/about" }, `${path}: the author is the company`);
+    }
+    assert.ok(!/"@type":\s*"Person"/.test(page), `${path}: no Person in its markup`);
+    assert.match(page, /<p class="g-byline">By <a href="\/about">GridIronVault<\/a> · Updated <time datetime="(\d{4}-\d{2}-\d{2})">/, `${path}: byline`);
     for (const href of ['href="/about"', 'href="mailto:support@gridiron-vault.com"', 'href="/help"', 'href="/partners"']) {
       assert.ok(page.includes(href), `${path}: footer has ${href}`);
     }
     const title = page.match(/<title>([^<]*)<\/title>/)?.[1] ?? "";
     assert.ok(title.length >= 30 && title.length <= 60, `${path}: title is ${title.length} characters`);
   }
+});
+
+/**
+ * The owner's standing rule (2026-12-24): his name comes off every public listing and never goes back on, even when an
+ * audit asks for a named author or founder. Every public file, the home page's markup, the crawler copy and the old author
+ * page's address are held to it here.
+ */
+test("no public page names the person who runs the site, and the old author page's address goes to /about", async () => {
+  const NAME = /\bWes\b|authors\/wes/i;
+  const { readdirSync, statSync } = await import("node:fs");
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(new URL(`../../${dir}`, import.meta.url))) {
+      const path = `${dir}/${entry}`;
+      if (statSync(new URL(`../../${path}`, import.meta.url)).isDirectory()) walk(path);
+      else if (/\.(html|txt|xml|json|webmanifest|js|css)$/.test(entry)) files.push(path);
+    }
+  };
+  walk("public");
+  assert.ok(files.some((f) => f.startsWith("public/guides/")), "the walk reached the guides");
+  for (const file of [...files, "index.html"]) {
+    assert.ok(!NAME.test(read(file)), `${file} names him`);
+  }
+  for (const path of Object.keys(CRAWL_PAGES)) {
+    const html = await (await serve(path)).text();
+    assert.ok(!NAME.test(html), `${path}: the served page names him`);
+  }
+  const toml = read("netlify.toml");
+  const rule = toml.indexOf('from = "/guides/authors/*"');
+  assert.ok(rule > 0 && rule < toml.indexOf('from = "/*"'), "the author page's address is redirected before the catch-all");
+  assert.match(toml.slice(rule, rule + 120), /to = "\/about"\s+status = 301/);
 });

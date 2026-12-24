@@ -80,7 +80,6 @@
   background: var(--white);
   border-top: 1px solid var(--border);
 }
-.home-founder > img { flex: none; width: 112px; height: 112px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; border: 1px solid var(--border); }
 .home-founder > div { display: flex; flex-direction: column; gap: var(--space-3); max-width: 680px; }
 .home-founder h2 { margin: 0; font-size: 30px; line-height: var(--lh-heading-2); letter-spacing: -0.01em; text-transform: uppercase; }
 .home-founder p:not(.home-eyebrow) { margin: 0; font-size: var(--fs-lede); line-height: var(--lh-lede); color: var(--ink-4); }
@@ -89,7 +88,6 @@
 
 /* ---- /about ---- */
 .help-card.about-founder { flex-direction: row; align-items: flex-start; gap: var(--space-8); }
-.about-photo { flex: none; width: 160px; height: 160px; border-radius: var(--radius-lg); object-fit: cover; object-position: 50% 20%; border: 1px solid var(--border); }
 .about-text { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .about-text h2 { margin: 0; font-size: 34px; line-height: 1.05; text-transform: uppercase; }
 .about-text p:not(.home-eyebrow) { margin: 0; font-size: var(--fs-lede); line-height: var(--lh-lede); color: var(--ink-4); }

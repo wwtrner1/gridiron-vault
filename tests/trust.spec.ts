@@ -32,8 +32,11 @@ test("with small numbers the home page shows no usage line, no quotes and no men
   await expect(note.locator("img")).toHaveCount(0);
   await expect(note.getByRole("link", { name: "support@gridiron-vault.com" })).toHaveAttribute("href", "mailto:support@gridiron-vault.com");
 
-  // More about who is behind it goes to /about.
-  await note.getByRole("link", { name: /More about who is behind it/ }).click();
+  // The company is named, never the person who runs it (the owner's rule, 2026-12-24).
+  await expect(note).not.toContainText(/\bWes\b/);
+
+  // More about who makes it goes to /about.
+  await note.getByRole("link", { name: /More about who makes it/ }).click();
   await expect(page).toHaveURL(/\/about$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Built by a coach");
   expect(errors).toEqual([]);
@@ -93,7 +96,7 @@ test("/pricing leaves no quote band behind either, and the home page keeps the q
   expect(gap).toBe(true);
 });
 
-test("/about says who runs it with no picture or story to invent, and the footer links to it", async ({ page }) => {
+test("/about names the company, never the person who runs it, and the footer links to it", async ({ page }) => {
   const errors = errorsOf(page);
   await page.goto("/about");
   await expect(page).toHaveTitle(/About/);
@@ -101,8 +104,9 @@ test("/about says who runs it with no picture or story to invent, and the footer
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
 
   const card = page.locator("article.about-founder");
-  await expect(card.getByRole("heading", { level: 2, name: "Wes" })).toBeVisible();
-  await expect(card).toContainText("Coach and founder, Vaultline Sports LLC");
+  await expect(card.getByRole("heading", { level: 2, name: "Vaultline Sports LLC" })).toBeVisible();
+  await expect(card).toContainText("built by a football coach and run through Vaultline Sports LLC, a Tennessee company");
+  await expect(page.locator("body")).not.toContainText(/\bWes\b/);
   await expect(card).toContainText("The site opened on October 30, 2026");
   await expect(card.locator("img")).toHaveCount(0);
 
@@ -116,7 +120,7 @@ test("/about says who runs it with no picture or story to invent, and the footer
 
   // The footer's Support column reaches it from any marketing page.
   await page.goto("/pricing");
-  await page.locator("footer.mkt").getByRole("link", { name: "About the founder" }).click();
+  await page.locator("footer.mkt").getByRole("link", { name: "About us" }).click();
   await expect(page).toHaveURL(/\/about$/);
   expect(errors).toEqual([]);
 });

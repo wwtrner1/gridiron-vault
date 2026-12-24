@@ -2,12 +2,10 @@ import { Link } from "react-router-dom";
 import { useSiteStats } from "../../lib/useSiteStats";
 import {
   COMPANY_NAME,
-  FOUNDER,
   LAUNCHED,
   MENTIONS,
   REVIEWS,
   TESTIMONIALS,
-  founderPhoto,
   monthYear,
   ratingWords,
   shownMentions,
@@ -118,21 +116,19 @@ export function Testimonials({ list = TESTIMONIALS }: { list?: readonly Testimon
   );
 }
 
-/** Who is behind it, in a few lines, under the closing call; /about has the rest. */
+/** Who makes it, in a few lines, under the closing call; /about has the rest. The company is named, never the person who runs it. */
 export function FounderNote() {
-  const photo = founderPhoto(FOUNDER);
   return (
     <section className="home-founder" aria-labelledby="founder-h">
-      {photo && <img src={photo} alt={FOUNDER.photoAlt} width={112} height={112} loading="lazy" />}
       <div>
         <p className="home-eyebrow">Who is behind it</p>
         <h2 id="founder-h">Built by a coach</h2>
         <p>
-          GridIronVault is built and run by {FOUNDER.name}, a coach, through {COMPANY_NAME} in Tennessee. It opened on {LAUNCHED}. If
+          GridIronVault is built by a football coach and run through {COMPANY_NAME} in Tennessee. It opened on {LAUNCHED}. If
           something doesn't work the way you'd expect on game day, write to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
         </p>
         <Link to="/about" className="home-founder-link">
-          More about who is behind it →
+          More about who makes it →
         </Link>
       </div>
     </section>

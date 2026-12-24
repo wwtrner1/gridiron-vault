@@ -71,13 +71,12 @@ describe("what the home page may say", () => {
     }
   });
 
-  test("nothing is invented: the lists start empty and the founder has no picture or story yet", () => {
+  test("nothing is invented: the lists start empty, and there is no founder to name", () => {
     assert.deepEqual(trust.shownTestimonials(trust.TESTIMONIALS), []);
     assert.deepEqual(trust.shownMentions(trust.MENTIONS), []);
     assert.deepEqual(trust.shownReviews(trust.REVIEWS), []);
-    assert.equal(trust.founderPhoto(trust.FOUNDER), "");
-    assert.deepEqual(trust.founderStory(trust.FOUNDER), []);
-    assert.deepEqual(trust.FOUNDER.links, []);
+    // The owner's rule (2026-12-24): the site names the company, never the person who runs it.
+    assert.equal("FOUNDER" in trust, false);
   });
 
   test("a testimonial shows only when it is cleared and complete, three at most, picture only from this site", () => {
