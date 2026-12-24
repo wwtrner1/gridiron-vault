@@ -224,7 +224,7 @@ test("guides: each credits GridIronVault as its author, links /about from the by
     const authors = [...page.matchAll(/"author":\s*(\{[^}]*\})/g)].map((m) => JSON.parse(m[1]));
     assert.ok(authors.length >= 1, `${path}: author markup`);
     for (const author of authors) {
-      assert.deepEqual(author, { "@type": "Organization", "@id": "https://gridiron-vault.com/#org", "name": "GridIronVault", "url": "https://gridiron-vault.com/about" }, `${path}: the author is the company`);
+      assert.deepEqual(author, { "@type": "Organization", "@id": "https://gridiron-vault.com/#org", "name": "GridIronVault", "url": "https://gridiron-vault.com/about", "sameAs": SOCIALS.map(([, url]) => url) }, `${path}: the author is the company, with its social accounts`);
     }
     assert.ok(!/"@type":\s*"Person"/.test(page), `${path}: no Person in its markup`);
     assert.match(page, /<p class="g-byline">By <a href="\/about">GridIronVault<\/a> · Updated <time datetime="(\d{4}-\d{2}-\d{2})">/, `${path}: byline`);
