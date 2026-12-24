@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   AuthError,
   MissingIdentityError,
@@ -12,8 +12,14 @@ import {
   signup as identitySignup,
   updateUser,
 } from "@netlify/identity";
-import { useNavigate } from "react-router-dom";
 import { api } from "./api";
+
+/*
+ * Keep this file free of react-router. The API function loads it (api.ts -> photo.ts -> defense.ts -> scene.ts ->
+ * field.tsx -> brand.ts -> auth.tsx), Netlify ships node_modules as they are, and a router import here made every
+ * /api call answer 502 ("Cannot find module .../react-router/dist/development/dom-export.js") from 2026-12-24 01:20
+ * UTC until it was taken out. Moving a coach to a page is the router's job: main.tsx passes `onFirstPlay` in.
+ */
 
 export type Account = { id: string; email: string; name: string };
 
@@ -164,13 +170,15 @@ function linkInHash(): LinkKind | null {
   return null;
 }
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children, onFirstPlay }: { children: React.ReactNode; onFirstPlay?: () => void }) {
   const [account, setAccount] = useState<Account | null>(null);
   const [status, setStatus] = useState<"loading" | "ready">("loading");
   const [available, setAvailable] = useState(true);
   const [recovering, setRecovering] = useState(false);
   const [linkFailed, setLinkFailed] = useState<LinkKind | null>(null);
-  const navigate = useNavigate();
+  // Read through a ref: the sign-in effect below runs once, and the page mover it calls must stay current.
+  const openFirstPlay = useRef(onFirstPlay);
+  openFirstPlay.current = onFirstPlay;
 
   useEffect(() => {
     let alive = true;
@@ -184,7 +192,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (callback?.type === "recovery" && alive) setRecovering(true);
         // A new coach back from the confirmation link or a first Google sign-in goes straight to drawing a play.
         const fresh = callback?.user && (callback.type === "confirmation" || (callback.type === "oauth" && isNewAccount(callback.user)));
-        if (fresh && alive) navigate(FIRST_PLAY.to, { replace: true, state: FIRST_PLAY.state });
+        if (fresh && alive) openFirstPlay.current?.();
         if (!callback) await restoreSession();
         const user = await getUser();
         if (alive && user) setAccount(toAccount(user));
