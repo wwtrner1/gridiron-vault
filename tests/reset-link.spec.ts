@@ -88,9 +88,9 @@ test("a confirmation link signs the new coach in, reports the sign-in and opens 
   await identity(context, calls);
   // The link lands on the home page; a new coach goes straight to the Designer's New play setup with the welcome.
   await page.goto("/#confirmation_token=good");
+  await expect(page).toHaveURL(/\/build$/);
   expect(calls).toContain("POST verify signup good");
   await expect.poll(() => calls.filter((c) => c === "API POST /api/me/signin").length).toBe(1);
-  await expect(page).toHaveURL(/\/build$/);
   const setup = page.getByRole("dialog", { name: "New play" });
   await expect(setup.getByRole("status")).toContainText("Welcome, Coach. Your 14-day Head Coach trial is on, no card.");
   await setup.getByRole("button", { name: "Open the field" }).click();

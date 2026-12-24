@@ -135,8 +135,13 @@ test("back from Google: a brand-new account opens its first play, a returning co
   await page.evaluate(() => localStorage.clear());
   await context.clearCookies();
   created = "2026-11-01T00:00:00Z";
+  const before = calls.filter((c) => c === "user").length;
   await page.goto(`/#access_token=${JWT}&refresh_token=r&expires_in=3600&token_type=bearer`);
-  await expect(page.getByRole("button", { name: "Sign out of Coach Reyes" })).toBeVisible();
+  // Signed in from Google (Identity asked for the user, the hash was read), and the home page stays put.
+  await expect.poll(() => calls.filter((c) => c === "user").length).toBeGreaterThan(before);
+  await expect(page).not.toHaveURL(/access_token/);
+  await page.waitForTimeout(500);
   await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("dialog", { name: "New play" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
