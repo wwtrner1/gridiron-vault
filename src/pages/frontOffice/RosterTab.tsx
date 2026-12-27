@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { screenKey, useScreenState } from "../../lib/screenMemory";
 import { api, ApiError, coachError } from "../../lib/api";
 import { Confirm } from "../../components/Confirm";
 import { PagePreview } from "../../components/PrintPreview";
 import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
+import { PhotoCropper } from "../../components/PhotoCropper";
+import { PlayerCardSheet, PlayerCardView, type CardPlayer } from "../../components/PlayerCard";
 import { useAuth } from "../../lib/auth";
-import { initials, photoFromFile } from "../../lib/playerPhoto";
+import { useBrand } from "../../lib/brand";
+import { initials } from "../../lib/playerPhoto";
 import {
   byJersey,
   CUSTOM_LIMITS,
@@ -97,8 +101,14 @@ export function RosterTab({
   // Print shows a preview of the printed page first.
   const [previewing, setPreviewing] = useState(false);
   const closePreview = useCallback(() => setPreviewing(false), []);
-  const [find, setFind] = useState("");
-  const [status, setStatus] = useState<PlayerStatus | "all">("all");
+  // Player cards print from the same preview: the players whose cards are on the page, or none.
+  const [cardsOut, setCardsOut] = useState<CardPlayer[] | null>(null);
+  const closeCards = useCallback(() => setCardsOut(null), []);
+  const brand = useBrand();
+  // The search and status filter wait for the coach while they are on other screens.
+  const base = screenKey(useLocation().pathname) ?? "/roster";
+  const [find, setFind] = useScreenState<string>(`${base}:find`, "");
+  const [status, setStatus] = useScreenState<PlayerStatus | "all">(`${base}:status`, "all");
   const [open, setOpen] = useState<HubPlayer | "new" | null>(null);
   const [importing, setImporting] = useState(false);
   // Players ticked for Remove selected, and the ones a Remove box is asking about.
@@ -265,7 +275,7 @@ export function RosterTab({
   if (!players) return <p role="status">Opening the roster…</p>;
 
   return (
-    <section className="hub-panel" aria-labelledby="hub-roster">
+    <section className={`hub-panel${cardsOut ? " is-print-cards" : ""}`} aria-labelledby="hub-roster">
       <div className="hub-head">
         <h3 id="hub-roster">
           {team.name} roster <span className="pill">{players.length}</span>
@@ -282,6 +292,9 @@ export function RosterTab({
           </button>
           <button type="button" className="btn btn-quiet btn-sm" disabled={!players.length} onClick={() => setPreviewing(true)}>
             <Icon name="print" size={14} /> Print contact sheet
+          </button>
+          <button type="button" className="btn btn-quiet btn-sm" disabled={!shown.length} onClick={() => setCardsOut([...shown].sort(byJersey))}>
+            <Icon name="print" size={14} /> Print player cards
           </button>
         </div>
       </div>
@@ -333,6 +346,9 @@ export function RosterTab({
           <b>
             {picked.size} {picked.size === 1 ? "player" : "players"} selected
           </b>
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => setCardsOut(players.filter((p) => picked.has(p.id)).sort(byJersey))}>
+            <Icon name="print" size={14} /> Print cards
+          </button>
           <button type="button" className="btn btn-danger btn-sm" onClick={() => setRemoving(players.filter((p) => picked.has(p.id)))}>
             <Icon name="trash" size={14} /> Remove selected
           </button>
@@ -439,6 +455,7 @@ export function RosterTab({
           scope={source.fileScope}
           player={open === "new" ? null : open}
           onClose={() => setOpen(null)}
+          onPrintCard={(info) => setCardsOut([info])}
           onSave={async (info) => {
             const res = open === "new" ? await source.addPlayers([info]) : await source.updatePlayer(open.id, info);
             changed(res.players, open === "new" ? `${fullName(info)} added.` : "Saved.");
@@ -468,6 +485,12 @@ export function RosterTab({
         />
       )}
       {previewing && <PagePreview title={`${team.name} roster`} onClose={closePreview} />}
+      {cardsOut && (
+        <>
+          <PlayerCardSheet players={cardsOut} brand={brand} />
+          <PagePreview title={cardsOut.length === 1 ? `${cardsOut[0].firstName} ${cardsOut[0].lastName}`.trim() + " card" : `${team.name} player cards`} onClose={closeCards} />
+        </>
+      )}
     </section>
   );
 }
@@ -731,12 +754,15 @@ function PlayerDialog({
   onClose,
   onSave,
   onDelete,
+  onPrintCard,
 }: {
   scope: string;
   player: HubPlayer | null;
   onClose: () => void;
   onSave: (p: PlayerInfo) => Promise<void>;
   onDelete?: () => Promise<void>;
+  /** Print this player's card as the form shows it now, saved or not. */
+  onPrintCard: (p: PlayerInfo) => void;
 }) {
   const [p, setP] = useState<PlayerInfo>(() => {
     const base = player ? { ...emptyPlayer(), ...player } : emptyPlayer();
@@ -744,6 +770,16 @@ function PlayerDialog({
   });
   const [photoError, setPhotoError] = useState("");
   const photoInput = useRef<HTMLInputElement>(null);
+  // A picture just chosen or dropped waits in the cropper until the coach has framed it.
+  const [framing, setFraming] = useState<File | null>(null);
+  const [over, setOver] = useState(false);
+  const brand = useBrand();
+  const choose = (file: File | undefined) => {
+    if (!file) return;
+    setPhotoError("");
+    if (!file.type.startsWith("image/")) return setPhotoError("That isn't a picture. Choose a photo from your camera or files.");
+    setFraming(file);
+  };
   const setSize = (key: keyof UniformSizes, value: string) => setP((x) => ({ ...x, sizes: { ...x.sizes, [key]: value } }));
   const [sure, setSure] = useState(false);
   const { busy, error, run } = useSaving();
@@ -796,21 +832,55 @@ function PlayerDialog({
             {error}
           </p>
         )}
-        <div className="hub-photo-row">
-          <PlayerFace player={p} size={72} />
-          <div>
-            <h4>Player picture</h4>
-            <p className="hint">Shows on the roster and the depth chart. Kept small, so it opens fast at the field.</p>
-            <div className="fo-actions">
-              <button type="button" className="btn btn-quiet btn-sm" onClick={() => photoInput.current?.click()}>
-                <Icon name="upload" size={14} /> {p.photo ? "Change picture" : "Add a picture"}
-              </button>
-              {p.photo && (
-                <button type="button" className="btn btn-quiet btn-sm" onClick={() => set({ photo: "" })}>
-                  Remove picture
-                </button>
-              )}
-            </div>
+        <div className="pcd">
+          <aside className="pcd-side" aria-label="Player card">
+            {framing ? (
+              <PhotoCropper
+                file={framing}
+                name={fullName(p) || "this player"}
+                onUse={(photo) => {
+                  set({ photo });
+                  setFraming(null);
+                }}
+                onCancel={() => setFraming(null)}
+              />
+            ) : (
+              <>
+                <div
+                  className={`pcd-drop${over ? " is-over" : ""}`}
+                  onDragOver={(e) => {
+                    if (!e.dataTransfer.types.includes("Files")) return;
+                    e.preventDefault();
+                    setOver(true);
+                  }}
+                  onDragLeave={() => setOver(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setOver(false);
+                    choose(e.dataTransfer.files[0]);
+                  }}
+                >
+                  <PlayerCardView player={p} brand={brand} />
+                </div>
+                <div className="pcd-tools">
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => photoInput.current?.click()}>
+                    <Icon name="upload" size={14} /> {p.photo ? "Change picture" : "Add a picture"}
+                  </button>
+                  {p.photo && (
+                    <button type="button" className="btn btn-quiet btn-sm" onClick={() => set({ photo: "" })}>
+                      Remove picture
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-quiet btn-sm" disabled={!named} onClick={() => onPrintCard(p)}>
+                    <Icon name="print" size={14} /> Print card
+                  </button>
+                </div>
+                <label className="check">
+                  <input type="checkbox" checked={p.starter === true} onChange={(e) => set({ starter: e.target.checked })} /> Starter
+                </label>
+                <p className="pcd-hint">The card updates as you type. Drop a picture on it, or add one: you frame it before it is kept, and it stays small so it opens fast at the field.</p>
+              </>
+            )}
             <input
               ref={photoInput}
               type="file"
@@ -820,11 +890,7 @@ function PlayerDialog({
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = "";
-                if (!file) return;
-                setPhotoError("");
-                photoFromFile(file)
-                  .then((photo) => set({ photo }))
-                  .catch((err: Error) => setPhotoError(err.message));
+                choose(file);
               }}
             />
             {photoError && (
@@ -832,113 +898,114 @@ function PlayerDialog({
                 {photoError}
               </p>
             )}
-          </div>
-        </div>
+          </aside>
+          <div className="pcd-main">
+            <h4>Player</h4>
+            <div className="hub-row">
+              {text("First name", "firstName", { maxLength: HUB_LIMITS.short, autoFocus: true })}
+              {text("Middle name", "middleName", { maxLength: HUB_LIMITS.short })}
+              {text("Last name", "lastName", { maxLength: HUB_LIMITS.short })}
+              {text("Jersey #", "jersey", { maxLength: 3, inputMode: "numeric" })}
+            </div>
+            <div className="hub-row">
+              {text("Positions", "positions", { maxLength: HUB_LIMITS.short, placeholder: "QB, S" })}
+              {text("Grade", "grade", { maxLength: 20, placeholder: "7th" })}
+              {text("Grad year", "gradYear", { maxLength: 4, inputMode: "numeric", placeholder: "2031" })}
+              {text("Birth date", "birthDate", { type: "date" })}
+            </div>
+            <div className="hub-row">
+              {text("Height", "height", { maxLength: 12, placeholder: "5'6\"" })}
+              {text("Weight", "weight", { maxLength: 12, placeholder: "120" })}
+              <label className="field">
+                <span>Status</span>
+                <select className="select" value={p.status} onChange={(e) => set({ status: e.target.value as PlayerStatus })}>
+                  {PLAYER_STATUS.map((s) => (
+                    <option key={s} value={s}>
+                      {STATUS_LABEL[s]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
-        <h4>Player</h4>
-        <div className="hub-row">
-          {text("First name", "firstName", { maxLength: HUB_LIMITS.short, autoFocus: true })}
-          {text("Middle name", "middleName", { maxLength: HUB_LIMITS.short })}
-          {text("Last name", "lastName", { maxLength: HUB_LIMITS.short })}
-          {text("Jersey #", "jersey", { maxLength: 3, inputMode: "numeric" })}
-        </div>
-        <div className="hub-row">
-          {text("Positions", "positions", { maxLength: HUB_LIMITS.short, placeholder: "QB, S" })}
-          {text("Grade", "grade", { maxLength: 20, placeholder: "7th" })}
-          {text("Grad year", "gradYear", { maxLength: 4, inputMode: "numeric", placeholder: "2031" })}
-          {text("Birth date", "birthDate", { type: "date" })}
-        </div>
-        <div className="hub-row">
-          {text("Height", "height", { maxLength: 12, placeholder: "5'6\"" })}
-          {text("Weight", "weight", { maxLength: 12, placeholder: "120" })}
-          <label className="field">
-            <span>Status</span>
-            <select className="select" value={p.status} onChange={(e) => set({ status: e.target.value as PlayerStatus })}>
-              {PLAYER_STATUS.map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABEL[s]}
-                </option>
+            <h4>Uniform sizes</h4>
+            <div className="hub-row">
+              {(["jersey", "shirt", "pants"] as const).map((k) => (
+                <label className="field" key={k}>
+                  <span>{SIZE_LABEL[k]}</span>
+                  <input className="input" value={p.sizes[k]} maxLength={12} list="hub-size-list" onChange={(e) => setSize(k, e.target.value)} placeholder="YM, AL" />
+                </label>
               ))}
-            </select>
-          </label>
-        </div>
+              <datalist id="hub-size-list">
+                {SIZE_SUGGEST.map((v) => (
+                  <option key={v} value={v} />
+                ))}
+              </datalist>
+            </div>
 
-        <h4>Uniform sizes</h4>
-        <div className="hub-row">
-          {(["jersey", "shirt", "pants"] as const).map((k) => (
-            <label className="field" key={k}>
-              <span>{SIZE_LABEL[k]}</span>
-              <input className="input" value={p.sizes[k]} maxLength={12} list="hub-size-list" onChange={(e) => setSize(k, e.target.value)} placeholder="YM, AL" />
+            <h4>Player's own contact (older players)</h4>
+            <div className="hub-row">
+              {text("Phone", "phone", { type: "tel", maxLength: 30 })}
+              {text("Email", "email", { type: "email", maxLength: 254 })}
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={p.text} onChange={(e) => set({ text: e.target.checked })} /> OK to text this player team updates
             </label>
-          ))}
-          <datalist id="hub-size-list">
-            {SIZE_SUGGEST.map((v) => (
-              <option key={v} value={v} />
+            {text("Home address", "address", { maxLength: HUB_LIMITS.text })}
+
+            <h4>Parents and guardians</h4>
+            {p.guardians.map((g, i) => (
+              <div className="hub-guardian" key={i}>
+                <div className="hub-row">
+                  <label className="field">
+                    <span>Name</span>
+                    <input className="input" value={g.name} maxLength={HUB_LIMITS.name} onChange={(e) => setG(i, { name: e.target.value })} />
+                  </label>
+                  <label className="field">
+                    <span>Relation</span>
+                    <input className="input" value={g.relation} maxLength={30} onChange={(e) => setG(i, { relation: e.target.value })} placeholder="Mother, Father, Guardian" />
+                  </label>
+                </div>
+                <div className="hub-row">
+                  <label className="field">
+                    <span>Phone</span>
+                    <input className="input" type="tel" value={g.phone} maxLength={30} onChange={(e) => setG(i, { phone: e.target.value })} />
+                  </label>
+                  <label className="field">
+                    <span>Email</span>
+                    <input className="input" type="email" value={g.email} maxLength={254} onChange={(e) => setG(i, { email: e.target.value })} />
+                  </label>
+                </div>
+                <div className="hub-guardian-foot">
+                  <label className="check">
+                    <input type="checkbox" checked={g.text} onChange={(e) => setG(i, { text: e.target.checked })} /> OK to text team updates
+                  </label>
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => set({ guardians: p.guardians.filter((_, n) => n !== i) })}>
+                    Remove contact
+                  </button>
+                </div>
+              </div>
             ))}
-          </datalist>
-        </div>
-
-        <h4>Player's own contact (older players)</h4>
-        <div className="hub-row">
-          {text("Phone", "phone", { type: "tel", maxLength: 30 })}
-          {text("Email", "email", { type: "email", maxLength: 254 })}
-        </div>
-        <label className="check">
-          <input type="checkbox" checked={p.text} onChange={(e) => set({ text: e.target.checked })} /> OK to text this player team updates
-        </label>
-        {text("Home address", "address", { maxLength: HUB_LIMITS.text })}
-
-        <h4>Parents and guardians</h4>
-        {p.guardians.map((g, i) => (
-          <div className="hub-guardian" key={i}>
-            <div className="hub-row">
-              <label className="field">
-                <span>Name</span>
-                <input className="input" value={g.name} maxLength={HUB_LIMITS.name} onChange={(e) => setG(i, { name: e.target.value })} />
-              </label>
-              <label className="field">
-                <span>Relation</span>
-                <input className="input" value={g.relation} maxLength={30} onChange={(e) => setG(i, { relation: e.target.value })} placeholder="Mother, Father, Guardian" />
-              </label>
-            </div>
-            <div className="hub-row">
-              <label className="field">
-                <span>Phone</span>
-                <input className="input" type="tel" value={g.phone} maxLength={30} onChange={(e) => setG(i, { phone: e.target.value })} />
-              </label>
-              <label className="field">
-                <span>Email</span>
-                <input className="input" type="email" value={g.email} maxLength={254} onChange={(e) => setG(i, { email: e.target.value })} />
-              </label>
-            </div>
-            <div className="hub-guardian-foot">
-              <label className="check">
-                <input type="checkbox" checked={g.text} onChange={(e) => setG(i, { text: e.target.checked })} /> OK to text team updates
-              </label>
-              <button type="button" className="btn btn-quiet btn-sm" onClick={() => set({ guardians: p.guardians.filter((_, n) => n !== i) })}>
-                Remove contact
+            {p.guardians.length < HUB_LIMITS.guardians && (
+              <button type="button" className="btn btn-quiet btn-sm" onClick={() => set({ guardians: [...p.guardians, emptyGuardian()] })}>
+                <Icon name="plus" size={14} /> Add a parent or guardian
               </button>
-            </div>
+            )}
+
+            <h4>Medical and notes</h4>
+            <label className="field">
+              <span>Allergies, conditions, medication</span>
+              <textarea className="textarea" value={p.medical} maxLength={HUB_LIMITS.notes} onChange={(e) => set({ medical: e.target.value })} placeholder="Asthma, inhaler in bag" />
+            </label>
+            <label className="field">
+              <span>Coach notes</span>
+              <textarea className="textarea" value={p.notes} maxLength={HUB_LIMITS.notes} onChange={(e) => set({ notes: e.target.value })} />
+            </label>
+
+            <h4>Documents and pictures</h4>
+            {player ? <PlayerDocs scope={scope} playerId={player.id} /> : <p className="hint">Add the player first, then open them again to keep a physical, birth certificate or waiver here.</p>}
           </div>
-        ))}
-        {p.guardians.length < HUB_LIMITS.guardians && (
-          <button type="button" className="btn btn-quiet btn-sm" onClick={() => set({ guardians: [...p.guardians, emptyGuardian()] })}>
-            <Icon name="plus" size={14} /> Add a parent or guardian
-          </button>
-        )}
-
-        <h4>Medical and notes</h4>
-        <label className="field">
-          <span>Allergies, conditions, medication</span>
-          <textarea className="textarea" value={p.medical} maxLength={HUB_LIMITS.notes} onChange={(e) => set({ medical: e.target.value })} placeholder="Asthma, inhaler in bag" />
-        </label>
-        <label className="field">
-          <span>Coach notes</span>
-          <textarea className="textarea" value={p.notes} maxLength={HUB_LIMITS.notes} onChange={(e) => set({ notes: e.target.value })} />
-        </label>
-
-        <h4>Documents and pictures</h4>
-        {player ? <PlayerDocs scope={scope} playerId={player.id} /> : <p className="hint">Add the player first, then open them again to keep a physical, birth certificate or waiver here.</p>}
+        </div>
       </form>
     </Modal>
   );

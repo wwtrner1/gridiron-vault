@@ -21,8 +21,8 @@ import { hubSource, type TeamSource } from "../../lib/teamSource";
 import { initials, photoFromFile } from "../../lib/playerPhoto";
 import { PlayerFace } from "./RosterTab";
 import { useToast } from "../../lib/toast";
-import { clampSpot, fromFormation, LOS_Y, placeSlots, type Spot } from "../../lib/depthField";
-import { FORMATION_NAMES } from "../../lib/formations";
+import { clampSpot, fromFormation, gameOf, LOS_Y, placeSlots, type Spot } from "../../lib/depthField";
+import { formationsFor } from "../../lib/formations";
 
 /** List or On the field, remembered in this browser. */
 const VIEW_KEY = "grid1ronvault.depthview.v1";
@@ -454,7 +454,7 @@ function DepthField({
         {unit === "offense" && (
           <select className="select hub-from-set" value="" onChange={(e) => e.target.value && onFormation(e.target.value)} aria-label="Line up from a formation">
             <option value="">Line up from a formation…</option>
-            {FORMATION_NAMES.map((n) => (
+            {formationsFor(gameOf(slots)).map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>

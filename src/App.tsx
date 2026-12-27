@@ -1,5 +1,5 @@
-import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
-import { Suspense, useEffect, useState } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigationType, useParams } from "react-router-dom";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ToastProvider } from "./lib/toast";
 import { GriddyProvider } from "./components/Griddy";
 import { CarryOver } from "./components/CarryOver";
@@ -12,6 +12,7 @@ import { BandSetupSync } from "./lib/bandSetups";
 import { TermSync } from "./lib/terms";
 import { SheetSync } from "./lib/sheetSync";
 import { AccountWatch } from "./components/AccountWatch";
+import { AnalyticsIdentity } from "./components/AnalyticsIdentity";
 import { NewPassword } from "./components/NewPassword";
 import { Landing } from "./pages/Landing";
 import { NotFound } from "./pages/NotFound";
@@ -19,6 +20,7 @@ import { useFreePrint } from "./lib/guard";
 import { useTier } from "./lib/tier";
 import { notePage } from "./lib/lastPage";
 import { useVisitCounter } from "./lib/visits";
+import { noteScreen, rememberScroll, savedScroll, screenKey, scrollWhenReady, takeMemory } from "./lib/screenMemory";
 import { COMING_SOON, ComingSoon } from "./pages/ComingSoon";
 import { TourProvider } from "./components/Tour";
 import { lazyPage, PageLoading, warmPages, warmPart } from "./lib/lazyPage";
@@ -44,6 +46,7 @@ const Starters = lazyPage(() => import("./pages/Starters"), "Starters");
 const Account = lazyPage(() => import("./pages/Account"), "Account");
 const SignIn = lazyPage(() => import("./pages/SignIn"), "SignIn");
 const Help = lazyPage(() => import("./pages/Help"), "Help");
+const About = lazyPage(() => import("./pages/About"), "About");
 const Wristbands = lazyPage(() => import("./pages/Wristbands"), "Wristbands");
 const PlaybookLanguage = lazyPage(() => import("./pages/PlaybookLanguage"), "PlaybookLanguage");
 const Upload = lazyPage(() => import("./pages/Upload"), "Upload");
@@ -76,6 +79,7 @@ const NAMES: Record<string, string> = {
   "/account": "Your account",
   "/signin": "Sign in",
   "/help": "Help & feedback",
+  "/about": "About",
   "/privacy": "Privacy Policy",
   "/terms": "Terms of Use",
   "/wristbands": "Wristbands",
@@ -109,17 +113,72 @@ function GameDayMoved() {
 }
 
 function RouteChrome() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const navType = useNavigationType();
   const [spoken, setSpoken] = useState("");
+  const screen = useRef<string | null>(null);
   useVisitCounter();
+  // Before anything is painted: switch the scroll memory to this screen (so the page getting
+  // shorter as the last one is swapped out can't be written down as where it was left) and put
+  // the page where it belongs. A screen the coach asked to come back to (a Recent chip, the
+  // Designer's Go to) or reached with the Back button returns scrolled where it was left;
+  // everything else opens at the top.
+  useLayoutEffect(() => {
+    const mine = screenKey(pathname);
+    screen.current = mine;
+    if (pathname.startsWith("/build")) return;
+    const back = mine ? takeMemory(mine) || navType === "POP" : false;
+    const y = mine && back ? savedScroll(mine) : 0;
+    if (y > 0) return scrollWhenReady(y);
+    window.scrollTo(0, 0);
+  }, [pathname, navType]);
   useEffect(() => {
     notePage(pathname);
     const key = pathname.startsWith("/build") ? "/build" : pathname.startsWith("/team/") ? "/team" : pathname.startsWith("/join/") ? "/join" : pathname;
     document.title = getPageMetadata(pathname).title;
     applySeo(pathname);
     setSpoken(`${NAMES[key] ?? "Page not found"} page`);
-    if (!pathname.startsWith("/build")) window.scrollTo(0, 0);
   }, [pathname]);
+  // Which screens are on the bar, and where each one was left (the window is what scrolls).
+  useEffect(() => noteScreen(pathname, search), [pathname, search]);
+  useEffect(() => {
+    let frame = 0;
+    let hold = 0;
+    let release: ReturnType<typeof setTimeout> | undefined;
+    const write = () => {
+      if (screen.current) rememberScroll(screen.current, window.scrollY);
+    };
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        if (performance.now() >= hold) write();
+      });
+    };
+    // A click or the Back button is the moment a screen is left: write down where it stood,
+    // then ignore the scroll the browser makes when the page gets shorter under the swap
+    // (it can arrive before this component learns the address changed). If nothing changed,
+    // the hold lets go a moment later and records wherever the page is.
+    const leaving = () => {
+      write();
+      hold = performance.now() + 500;
+      if (release) clearTimeout(release);
+      release = setTimeout(() => {
+        hold = 0;
+        write();
+      }, 520);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("click", leaving, true);
+    window.addEventListener("popstate", leaving, true);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("click", leaving, true);
+      window.removeEventListener("popstate", leaving, true);
+      if (frame) window.cancelAnimationFrame(frame);
+      if (release) clearTimeout(release);
+    };
+  }, []);
   return (
     <p className="sr-only" role="status" aria-live="polite">
       {spoken}
@@ -128,7 +187,7 @@ function RouteChrome() {
 }
 
 /** Public reading pages: the offline warm-up waits until the visitor opens a tool screen. */
-const BROWSING_ONLY = new Set(["/", "/pricing", "/privacy", "/terms"]);
+const BROWSING_ONLY = new Set(["/", "/pricing", "/privacy", "/terms", "/about"]);
 
 export function App() {
   const { pathname } = useLocation();
@@ -151,6 +210,8 @@ export function App() {
     warmPart(() => import("jspdf"));
     warmPart(() => import("svg2pdf.js"));
     warmPart(() => import("./lib/scanPdf").then((m) => fetch(m.PDF_WORKER_URL)));
+    // The 11-man playbook's plays load when a coach adds it; warm them so the button works with no signal too.
+    warmPart(() => import("./lib/readyEleven"));
   }, []);
   return (
     <ToastProvider>
@@ -173,6 +234,7 @@ export function App() {
       <TermSync />
       <SheetSync />
       <AccountWatch />
+      <AnalyticsIdentity />
       <NewPassword />
       {/* One screen failing shows a way back instead of a blank page; Griddy and the rest stay up. */}
       <ErrorBoundary resetKey={pathname}>
@@ -191,6 +253,7 @@ export function App() {
         <Route path="/account" element={<Account />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/help" element={<Help />} />
+        <Route path="/about" element={<About />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/wristbands" element={<Wristbands />} />

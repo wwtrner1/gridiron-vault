@@ -1,11 +1,13 @@
 import { Link } from "react-router-dom";
 import { Mark } from "./Shell";
 import { useAuth } from "../lib/auth";
+import { useBlogLink } from "../lib/blogLink";
 import { PARTNER_LINK, SOCIALS, SOCIAL_HANDLE } from "../lib/site";
 
 /** Top nav shared by every marketing page, matching the canvas. */
 export function MarketingNav() {
   const { account } = useAuth();
+  const blog = useBlogLink();
   return (
     <header className="mkt-nav">
       <Link to="/" className="mkt-brand">
@@ -19,6 +21,8 @@ export function MarketingNav() {
         <Link to="/#how">How it works</Link>
         <Link to="/starters">Starter plays</Link>
         <Link to="/pricing">Pricing</Link>
+        {/* The blog is a page of its own (a function draws it), so it needs a full page load, and it waits for a first article. */}
+        {blog && <a href="/blog">Blog</a>}
       </nav>
       <div className="mkt-nav-actions">
         {account ? (
@@ -51,12 +55,18 @@ const FOOTER_COLUMNS: { id: string; title: string; links: [to: string, label: st
       ["/starters", "Starter plays"],
       ["/concepts", "Concept Library"],
       ["/starters", "Route tree"],
+      ["/guides/flag-football-play-designer/", "Free flag play designer"],
+      ["/guides/7v7-football-play-designer/", "7-on-7 play designer"],
+      ["/guides/youth-flag-football-plays/", "Plays for kids"],
+      ["/guides/flag-football-wristband-maker/", "Wristband maker"],
       ["/guides/flag-football-plays-vs-zone/", "Plays that beat zone"],
       ["/guides/flag-football-plays-vs-man/", "Plays that beat man"],
       ["/guides/flag-football-red-zone-plays/", "Red zone plays"],
       ["/guides/beat-the-blitz-flag-football/", "Beat the blitz"],
       ["/guides/flag-football-install-plan/", "Install plan: 8 practices"],
       ["/guides/flag-football-glossary/", "Flag football glossary"],
+      ["/guides/gridironvault-vs-football-play-card/", "vs Football Play Card"],
+      ["/guides/gridironvault-vs-firstdown-playbook/", "vs FirstDown PlayBook"],
       ["/pricing", "Plans"],
     ],
   },
@@ -68,7 +78,7 @@ const FOOTER_COLUMNS: { id: string; title: string; links: [to: string, label: st
   {
     id: "foot-support",
     title: "Support",
-    links: [["/help", "Contact us"], ["/help", "Tell us what to improve →"], ["/privacy", "Privacy Policy"], ["/terms", "Terms of Use"]],
+    links: [["/about", "About us"], ["/help", "Contact us"], ["/help", "Tell us what to improve →"], ["/privacy", "Privacy Policy"], ["/terms", "Terms of Use"]],
   },
 ];
 
@@ -105,6 +115,7 @@ function Connect() {
 }
 
 export function MarketingFooter() {
+  const blog = useBlogLink();
   return (
     <>
     <Connect />
@@ -122,6 +133,7 @@ export function MarketingFooter() {
           {FOOTER_COLUMNS.map((col) => (
             <nav key={col.id} aria-labelledby={col.id}>
               <h3 id={col.id}>{col.title}</h3>
+              {col.id === "foot-learn" && blog && <a href="/blog">Blog</a>}
               {col.links.map(([to, label]) =>
                 // The guides are static pages outside the app, so they need a full page load.
                 to.startsWith("/guides/") ? (

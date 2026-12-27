@@ -36,6 +36,7 @@ import {
 import { isOwner, onOwnerList } from "../security/owner.js";
 import { SUPPORT_EMAIL } from "../../src/lib/site.js";
 import { emailKey, isDisposable, trialsOn } from "../security/trial.js";
+import { siteStats } from "../stats/siteStats.js";
 import { billingOn, cancelBilling, expireSeason, foundingState, handleWebhook, openPortal, pauseSubscription, resumeSubscription, startCheckout } from "../billing/stripe.js";
 import { recordVisit, visitorStats } from "../admin/visits.js";
 import { keepInTrash, restoreItem, setUserPlan, userDetail, userExport } from "../admin/recovery.js";
@@ -333,6 +334,16 @@ async function route(req: Request, deviceId: string, origin: Origin = {}, defer?
     // How many founding spots ($9 Head Coach for life) are left, for the Pricing page, signed in or not.
     if (resource === "billing" && id === "founding" && req.method === "GET")
       return Response.json(await foundingState(), { headers: { "Cache-Control": "public, max-age=60" } });
+
+    // Two real counts for the home page (coaches who saved plays this week, plays coaches saved), signed in or not. Whole
+    // numbers only; the page decides whether they are big enough to show (src/lib/trust.ts).
+    if (resource === "stats" && !id && req.method === "GET") {
+      try {
+        return Response.json(await siteStats(), { headers: { "Cache-Control": "public, max-age=300" } });
+      } catch {
+        return fail("The numbers aren't available right now.", 503);
+      }
+    }
 
     // The visitor counter: a beacon from every page view, signed in or not. The owner's own visits aren't counted.
     if (resource === "visit") {
@@ -1045,7 +1056,11 @@ async function planState(
   }
   if (row?.plan === "trial") {
     if (row.trialEndsAt && row.trialEndsAt.getTime() > Date.now()) return { tier: TIERS.trial, trialEndsAt: row.trialEndsAt };
-    await db.update(profiles).set({ plan: "free", trialEndsAt: null }).where(and(eq(profiles.id, me.id), eq(profiles.plan, "trial")));
+    // trialLapsedAt keeps when it ran out, so the next morning's "your trial has ended" note (trialReminders.ts) still finds this coach.
+    await db
+      .update(profiles)
+      .set({ plan: "free", trialEndsAt: null, trialLapsedAt: row.trialEndsAt ?? new Date() })
+      .where(and(eq(profiles.id, me.id), eq(profiles.plan, "trial")));
     return { tier: TIERS.free, trialEndsAt: null };
   }
   return { tier: tierFor(row?.plan), trialEndsAt: null, ...billed };

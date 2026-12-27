@@ -153,7 +153,10 @@ export function payCheckout(sessionId: string, opts: { paid?: boolean } = {}) {
       id: nextId("sub"),
       object: "subscription",
       customer,
-      status: "active",
+      // A subscription started with a free trial (a coach picking a plan during ours) is trialing until it ends.
+      status: s.params.subscription_data?.trial_end ? "trialing" : "active",
+      trial_end: Number(s.params.subscription_data?.trial_end) || null,
+      canceled_at: null,
       pause_collection: null,
       metadata: s.params.subscription_data?.metadata ?? {},
       items: { object: "list", data: [{ id: nextId("si"), object: "subscription_item", price: priceObj(price) }] },

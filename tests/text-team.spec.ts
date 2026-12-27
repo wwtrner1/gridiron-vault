@@ -101,7 +101,7 @@ test("write a text, send it from the phone in groups of 8, and see it logged on 
   await expect(page.getByRole("heading", { name: /Opened in\s*Messages/ })).toBeVisible();
   await expect(page.getByText("Texted from your phone")).toHaveCount(0);
   await expect(page.getByText("10 · 2 groups")).toBeVisible();
-  await page.getByRole("link", { name: "Back to My team" }).click();
+  await page.getByRole("link", { name: "Back to My team", exact: true }).click();
 
   // The log shows on My team and survives a reload.
   await expect(page.locator(".tt-recent li").first()).toContainText("Practice moved to 6:00 PM Thursday. Bring water.");

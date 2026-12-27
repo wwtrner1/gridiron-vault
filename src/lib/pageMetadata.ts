@@ -1,7 +1,7 @@
 /** Shared by the React route layout and the crawler-facing HTML response. */
 export const SITE = "https://gridiron-vault.com";
 export const SITE_NAME = "GridIronVault";
-export const SITE_DESCRIPTION = "GridIronVault is the playbook studio for anyone who loves the game of football. Design plays with real drawing tools, keep them in one searchable Vault, build your call sheet in a spreadsheet that learns your shorthand, and print anything from a quarterback wristband to a full binder page.";
+export const SITE_DESCRIPTION = "The flag football playbook studio: draw plays, check them against any coverage, and print QB wristbands. Free to start, no card.";
 
 export const TITLES: Record<string, string> = {
   "/": "GridIronVault — Flag Football Playbook Studio",
@@ -9,14 +9,15 @@ export const TITLES: Record<string, string> = {
   "/vault": "The Vault — GridIronVault",
   "/playbooks": "Playbooks — GridIronVault",
   "/grid": "Call Sheet — GridIronVault",
-  "/starters": "Starter plays — GridIronVault",
-  "/pricing": "Plans — GridIronVault",
+  "/starters": "Starter plays for 11-man and flag football — GridIronVault",
+  "/pricing": "Plans and prices for flag football coaches — GridIronVault",
   "/concepts": "Concept Library: flag football pass concepts — GridIronVault",
   "/account": "Your account — GridIronVault",
   "/signin": "Sign in — GridIronVault",
   "/help": "Help & feedback — GridIronVault",
+  "/about": "About GridIronVault and who makes it",
   "/privacy": "Privacy Policy — GridIronVault",
-  "/terms": "Terms of Use — GridIronVault",
+  "/terms": "Terms of Use and ground rules — GridIronVault",
   "/wristbands": "Wristbands — GridIronVault",
   "/language": "Playbook language — GridIronVault",
   "/upload": "Upload plays — GridIronVault",
@@ -32,22 +33,26 @@ export const TITLES: Record<string, string> = {
   "/front-office": "Front Office — GridIronVault",
   "/roster": "My team — GridIronVault",
   "/roster/text": "Text the team — GridIronVault",
-  "/tutorials": "Tutorials — GridIronVault",
+  "/tutorials": "Tutorials and guided tours — GridIronVault",
 };
 
 export const PUBLIC_PAGES: Record<string, string> = {
   "/": SITE_DESCRIPTION,
   "/pricing":
-    "GridIronVault plans for flag football coaches: free Sideline, Head Coach for one coach, Staff for a coaching staff and Program for a league. Compare what each includes.",
+    "GridIronVault plans for flag football coaches: free Sideline, Head Coach for one coach, Staff for a coaching staff and Program for a league.",
   "/concepts":
-    "Smash, Flood, Mesh, Four Verts and Stick taught step by step for 5v5, 7v7 and 11-man: the look, the read and every player's job. Three lessons are free to watch and share with your players.",
+    "Smash, Flood, Mesh, Four Verts and Stick taught step by step for 5v5, 7v7 and 11-man: the look, the read and each player's job. Three are free to watch.",
   "/starters":
-    "56 flag football starter plays drawn on a real field: passing concepts, runs, trick plays and defenses, each with why it works. Copy any of them into your Vault.",
+    "106 football starter plays on a real field: 50 for 11-man offense and 56 for 5-on-5 flag, each with why it works. Copy one into your Vault.",
   "/tutorials":
     "How every button in GridIronVault works: guided tours and short videos for the play designer, Vault, Call Sheet, wristbands, Coverage check and Griddy.",
   "/help": "Help and feedback for GridIronVault, the flag football playbook studio. Ask a question or tell us what to build next.",
-  "/privacy": "How GridIronVault handles coaches' and players' data.",
-  "/terms": "The terms of use for GridIronVault, the flag football playbook studio.",
+  "/about":
+    "Who makes GridIronVault, the flag football playbook studio: built by a football coach, run through Vaultline Sports LLC in Tennessee, and how to reach us.",
+  "/privacy":
+    "How GridIronVault handles coaches' and players' data: what we collect, who helps us run the site, your choices and rights, and how to delete it all.",
+  "/terms":
+    "The terms of use for GridIronVault, the flag football playbook studio: using the app, team texts, your plays, uploads, plans and billing, and changes.",
 };
 
 /** No blog routes exist yet; mark individual posts as articles when added. */

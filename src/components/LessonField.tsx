@@ -9,6 +9,8 @@ import { pointAt } from "../lib/motion";
 import { buildTimeline } from "../lib/runPlay";
 import { linesOf } from "../lib/assignments";
 import { linesFor } from "../lib/teach";
+import { marksFor } from "../lib/lessonMarks";
+import { MarkDefs, MarksAbove, MarksBelow } from "./LessonMarks";
 import type { Lesson, TeachStep } from "../lib/teach";
 import { CANVAS_H, CANVAS_W } from "../lib/types";
 import type { Scene, SceneNode } from "../lib/types";
@@ -46,7 +48,8 @@ const lift = (hex: string) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex
 function onDark(n: SceneNode): SceneNode {
   if (n.kind === "path") return isDarkInk(n.stroke) ? { ...n, stroke: DARK_INK } : n;
   if (n.kind === "shape") return isDarkInk(n.stroke) ? { ...n, stroke: DARK_INK } : n;
-  if (n.kind === "text") return isDarkInk(n.color) ? { ...n, color: DARK_INK } : n;
+  // A boxed label keeps its white box, so its dark ink stays dark (light ink on the white box could not be read).
+  if (n.kind === "text") return !n.boxed && isDarkInk(n.color) ? { ...n, color: DARK_INK } : n;
   return n;
 }
 
@@ -152,6 +155,11 @@ export function LessonField({
   const inset = fieldInset(scene.view === "blank" ? "half" : scene.view);
   const lines = yardLines(scene.view, scene.losY);
   const defInk = dark ? DARK_DEFENSE : DEFENSE_INK;
+  const frame = { x0, x1, y0: fy(0), y1: fy(CANVAS_H) };
+  const marks = marksFor(lesson, scene, id, who, t);
+  // Mow stripes: every other five yards a shade apart, so the field has depth and the yard a route covers can be counted by eye.
+  const ys = [fy(0), ...lines.map((l) => fy(l.y)), fy(CANVAS_H)].sort((a, b) => a - b).filter((y, i, all) => i === 0 || y - all[i - 1] > 1);
+  const stripes = ys.slice(0, -1).flatMap((y, i) => (i % 2 === 1 ? [[y, ys[i + 1]] as const] : []));
 
   let ball: { x: number; y: number } | null = null;
   if (thrown && result.target) {
@@ -169,7 +177,18 @@ export function LessonField({
     <svg viewBox={`${x0} ${fy(0)} ${x1 - x0} ${fy(CANVAS_H) - fy(0)}`} role="img" aria-label={label} data-grow={size.toFixed(3)} xmlns={standalone ? "http://www.w3.org/2000/svg" : undefined} width={standalone ? CANVAS_W : undefined} height={standalone ? CANVAS_H : undefined}>
       {standalone && <style>{STANDALONE[dark ? "dark" : "light"]}</style>}
       <MarkerDefs colors={strokeColors(nodes)} />
+      <defs>
+        <radialGradient id="fr-vig" gradientUnits="userSpaceOnUse" cx={CANVAS_W / 2} cy={scene.losY - 60} r={CANVAS_W * 0.78}>
+          <stop offset="0.42" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor={dark ? "#000" : "#0b1524"} stopOpacity={dark ? 0.4 : 0.08} />
+        </radialGradient>
+        <MarkDefs />
+      </defs>
       <rect className="fr-turf" x={0} y={fy(0)} width={CANVAS_W} height={fy(CANVAS_H) - fy(0)} />
+      {stripes.map(([a, b]) => (
+        <rect key={a} data-stripe="" x={inset} y={a} width={CANVAS_W - inset * 2} height={b - a} fill={dark ? "#9fd6ff" : "#0b1524"} opacity={dark ? 0.04 : 0.028} />
+      ))}
+      <rect data-vignette="" x={0} y={fy(0)} width={CANVAS_W} height={fy(CANVAS_H) - fy(0)} fill="url(#fr-vig)" />
       <line className="fr-side" x1={inset} y1={fy(0)} x2={inset} y2={fy(CANVAS_H)} />
       <line className="fr-side" x1={CANVAS_W - inset} y1={fy(0)} x2={CANVAS_W - inset} y2={fy(CANVAS_H)} />
       {lines.map((l) => (
@@ -199,13 +218,27 @@ export function LessonField({
           ) : null,
         )}
 
+      <MarksBelow marks={marks} lesson={lesson} scene={scene} t={t} dark={dark} grow={size} frame={frame} />
+
       {nodes.map((n) => {
-        if (n.kind !== "player") return <NodeLayer key={n.id} node={heavy(n)} opacity={inkOpacity(n)} className={n.kind === "path" && n.firstRead && id === "call" ? "fr-first" : undefined} />;
+        if (n.kind !== "player") {
+          // The numbers a play carries beside its routes (a boxed 1, 2, 3) give way to the lesson's own read badges, which say the same thing at the end of each route.
+          if (n.kind === "text" && n.boxed && marks.reads.length > 0 && /^\d$/.test(n.text.trim())) return null;
+          const lit = heavy(n);
+          return (
+            <g key={n.id}>
+              {/* A route the lesson is about glows on the dark field: the same line again, wider and faint, under it. */}
+              {dark && lit !== n && lit.kind === "path" && !lit.closed && <NodeLayer node={{ ...lit, width: lit.width * 2.8, startCap: "none", endCap: "none", tag: undefined }} opacity={inkOpacity(n) * 0.2} />}
+              <NodeLayer node={lit} opacity={inkOpacity(n)} className={n.kind === "path" && n.firstRead && id === "call" ? "fr-first" : undefined} />
+            </g>
+          );
+        }
         const p = pointAt(motion.offense.get(n.id) ?? [], now, FPS) ?? n;
         const s = thrown ? statusOf.get(n.id) : undefined;
         const dim = id === "job" && n.label.trim().toUpperCase() !== who;
         return (
           <g key={n.id} opacity={dim ? 0.3 : 1}>
+            <ellipse cx={p.x + 1.5 * size} cy={p.y + n.size * 0.46 * size} rx={n.size * 0.5 * size} ry={n.size * 0.2 * size} fill="#000" opacity={dark ? 0.38 : 0.14} />
             {s && <circle cx={p.x} cy={p.y} r={n.size * 0.95 * size} fill="none" stroke={STATUS_COLOR[s]} strokeWidth={6} />}
             {dark && <circle className="fr-ring" cx={p.x} cy={p.y} r={n.size * 0.6 * size} />}
             <NodeLayer node={{ ...n, x: p.x, y: p.y, scaleX: n.scaleX * size, scaleY: n.scaleY * size }} />
@@ -213,20 +246,11 @@ export function LessonField({
         );
       })}
 
-      {id === "read" &&
-        result.rows.map((r) => (
-          <g key={`r${r.id}`} aria-hidden="true">
-            <circle cx={r.end.x} cy={r.end.y - 20} r={10} fill="#F2B705" stroke="#0B1524" strokeWidth={1.5} />
-            <text x={r.end.x} y={r.end.y - 16} textAnchor="middle" fontSize={12} fontWeight={700} fill="#0B1524" fontFamily="'IBM Plex Mono', monospace">
-              {r.read}
-            </text>
-          </g>
-        ))}
-
       {result.defenders.map((d, di) => {
         const p = pointAt(motion.defense[di] ?? [], now, FPS) ?? d.start;
         return (
           <g key={`d${di}`} aria-hidden="true" opacity={id === "job" ? 0.35 : 1} data-defender={d.label}>
+            <ellipse cx={p.x + 1.5 * size} cy={p.y + 15 * 0.95 * size} rx={15 * size} ry={5.6 * size} fill="#000" opacity={dark ? 0.38 : 0.14} />
             <circle cx={p.x} cy={p.y} r={15 * size} fill={dark ? "#2A1717" : "#fff"} stroke={defInk} strokeWidth={2.6} />
             <text x={p.x} y={p.y + 4.5 * size} textAnchor="middle" fontSize={13 * size} fontWeight={700} fill={defInk} fontFamily="'Barlow', sans-serif">
               {d.label}
@@ -234,6 +258,7 @@ export function LessonField({
           </g>
         );
       })}
+      <MarksAbove marks={marks} lesson={lesson} scene={scene} t={t} dark={dark} grow={size} frame={frame} />
       {ball && <ellipse cx={ball.x} cy={ball.y} rx={11} ry={7} fill="#B07A45" stroke="#41290F" strokeWidth={2} />}
     </svg>
   );

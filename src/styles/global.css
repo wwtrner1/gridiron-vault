@@ -48,6 +48,20 @@ footer.mkt a:focus-visible,
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* The plain copy the page-metadata edge function puts in #root for search engines and
+   browsers without scripts (src/lib/crawlPages.ts). public/handoff.js marks <html> with
+   .js before the body is drawn, so a coach never sees it flash before React draws the page. */
+html.js .crawl { display: none; }
+.crawl { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; line-height: 1.55; color: var(--ink); }
+.crawl a { color: var(--cyan-ink); }
+.crawl ul { padding-left: 1.2em; }
+.crawl figure { margin: 24px 0; }
+.crawl img { display: block; width: 100%; height: auto; border: 1px solid var(--border); }
+.crawl figcaption { margin-top: 6px; font-size: 0.95em; }
+.crawl li + li { margin-top: 6px; }
+.crawl-top nav ul, .crawl-foot nav ul { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; padding: 0; }
+.crawl-top nav li + li, .crawl-foot nav li + li { margin-top: 0; }
+.crawl-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 0.95em; }
 
 /* A screen that failed to draw (components/ErrorBoundary). */
 .crash { min-height: 70vh; display: grid; place-items: center; padding: 32px 16px; background: var(--paper); }
@@ -194,7 +208,7 @@ footer.mkt a:focus-visible,
 .worktabs.is-dark a { height: 28px; padding: 0 10px; color: var(--rail-text); font-size: 12px; }
 .worktabs.is-dark a:hover { color: var(--white); background: var(--ink-3); }
 .worktabs.is-dark a.is-on { background: var(--cyan); color: var(--on-cyan); }
-.worktabs.is-light { padding: 0 22px; height: 44px; gap: 4px; background: var(--white); border-bottom: 1px solid var(--border); position: sticky; top: 60px; z-index: 29; }
+.worktabs.is-light { padding: 0 22px; height: 44px; gap: 4px; background: var(--white); border-bottom: 1px solid var(--border); position: sticky; top: var(--topbar-h, 60px); z-index: 29; }
 .worktabs.is-light a { height: 44px; border-radius: 0; color: var(--muted); border-bottom: 3px solid transparent; }
 .worktabs.is-light a:hover { color: var(--ink); }
 .worktabs.is-light a.is-on { color: var(--ink); border-bottom-color: var(--cyan); }
@@ -474,11 +488,11 @@ footer.mkt a:hover { color: var(--cyan); }
 
 .modal-back { position: fixed; inset: 0; z-index: 300; background: rgba(6,14,24,.6); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 18px; }
 .modal { width: 100%; max-width: 560px; max-height: 90vh; overflow: auto; background: var(--white); border-radius: var(--radius-2xl); box-shadow: var(--shadow-l); }
-.modal-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--white); }
+.modal-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--white); z-index: 3; }
 .modal-head h2, .modal-head h3 { font-size: 19px; text-transform: uppercase; flex: 1; }
 .modal:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 .modal-body { padding: 18px; }
-.modal-foot { display: flex; gap: 9px; justify-content: flex-end; padding: 14px 18px; border-top: 1px solid var(--border); position: sticky; bottom: 0; background: var(--white); }
+.modal-foot { display: flex; gap: 9px; justify-content: flex-end; padding: 14px 18px; border-top: 1px solid var(--border); position: sticky; bottom: 0; background: var(--white); z-index: 3; }
 .size-list { display: grid; gap: 7px; }
 .size-opt { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; text-align: left; }
 .size-opt:hover { border-color: var(--ink-4); }
@@ -519,6 +533,13 @@ footer.mkt a:hover { color: var(--cyan); }
 .size-opt.is-on .radio-dot { border-color: var(--cyan-2); }
 .size-opt.is-on .radio-dot::after { content: ""; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--cyan-2); }
 .lock-note { display: flex; gap: 9px; padding: 11px 12px; border-radius: 8px; background: var(--amber-bg); color: #8c6110; font-size: 13px; margin-top: 12px; }
+/* Starter plays: the plan note carries two buttons, so it wraps on a phone. */
+.starter-lock { flex-wrap: wrap; align-items: center; }
+.starter-lock > div { flex: 1 1 260px; min-width: 0; }
+.starter-lock .btn { flex: none; }
+.starter-lock .btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--white); }
+/* The game chips lead the filter row: 11-man first. */
+.starter-games .chip { padding: 5px 12px; font-size: 12.5px; }
 
 .toast-wrap { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 500; display: grid; gap: 8px; }
 .toast { display: flex; align-items: center; gap: 9px; padding: 10px 15px; border-radius: 9px; background: var(--ink); color: var(--white); box-shadow: var(--shadow-l); font-size: 14px; animation: toastIn .17s ease-out; }
@@ -636,6 +657,12 @@ footer.mkt a:hover { color: var(--cyan); }
 .btn-outline-dark:hover { border-color: var(--rail-text); }
 /* Sections reached by a hash link clear the 68px sticky nav. */
 .marketing section[id] { scroll-margin-top: 84px; }
+/* On a touch screen the public pages' buttons, brand and footer links are 44px to hit (audit D2.5 mobile check). */
+@media (pointer: coarse) {
+  .marketing .btn { min-height: 44px; }
+  .marketing .mkt-brand { min-width: 44px; min-height: 44px; }
+  .marketing .mkt-foot-cols a { display: flex; align-items: center; min-height: 44px; padding: 0; }
+}
 
 /* ------------------------------------------------------------------- hero */
 
@@ -870,6 +897,25 @@ table.compare tbody th small { display: block; max-width: 34ch; margin-top: 3px;
 table.compare td.is-featured { background: #f2fcff; font-weight: 600; color: var(--ink); }
 table.compare tbody tr:last-child th,
 table.compare tbody tr:last-child td { border-bottom: 0; }
+/* On a phone each row becomes a card: the feature on top, then one line per plan (audit D2.5: the plan table stacks). */
+@media (max-width: 760px) {
+  .compare-wrap { overflow: visible; background: none; border: 0; border-radius: 0; }
+  table.compare,
+  table.compare tbody,
+  table.compare tr,
+  table.compare th,
+  table.compare td { display: block; }
+  table.compare { min-width: 0; }
+  table.compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  table.compare tbody tr { margin-bottom: 12px; overflow: hidden; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+  table.compare tbody th { border-bottom: 1px solid var(--border); }
+  table.compare tbody th small { max-width: none; }
+  table.compare tbody tr:last-child th,
+  table.compare tbody tr:last-child td { border-bottom: 1px solid var(--border); }
+  table.compare td { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 16px; }
+  table.compare td::before { content: attr(data-label); flex: none; font-family: var(--display); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  table.compare tbody tr td:last-child { border-bottom: 0; }
+}
 
 .faq { max-width: 74ch; margin: 0 auto; display: grid; gap: 10px; }
 .faq details { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 0 18px; }

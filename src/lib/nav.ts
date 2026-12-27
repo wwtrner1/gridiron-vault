@@ -89,7 +89,7 @@ const TOOLS: NavItem[] = [
     to: "/starters",
     icon: "sparkle",
     label: "Starter plays",
-    hint: "Fifty-six ready-made plays you can copy and edit as your own.",
+    hint: "Ready-made 11-man and flag plays you can copy and edit as your own.",
   },
   {
     to: "/language",

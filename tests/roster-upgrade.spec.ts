@@ -124,12 +124,17 @@ test("My team: a player's picture on the profile and from the depth chart card",
   await page.getByRole("button", { name: "Open Casen Crawford" }).click();
   const profile = page.getByRole("dialog", { name: "Casen Crawford" });
   await profile.getByLabel("Player picture").setInputFiles("tests/fixtures/player.png");
-  await expect(profile.locator("img.hub-face")).toBeVisible();
+  // A chosen picture is framed first; nothing is kept until Use this picture.
+  const frame = profile.getByRole("group", { name: "Frame the picture for Casen Crawford" });
+  await expect(frame).toBeVisible();
+  await profile.getByRole("button", { name: "Use this picture" }).click();
+  await expect(frame).toBeHidden();
+  await expect(profile.locator(".pc-photo img")).toBeVisible();
   await profile.getByRole("button", { name: "Save player" }).click();
   await expect(page.getByRole("row", { name: /Casen Crawford/ }).locator("img.hub-face")).toBeVisible();
   const photo = (await teams(page))[0].players.find((p) => p.firstName === "Casen")!.photo;
   expect(photo).toMatch(/^data:image\/jpeg;base64,/);
-  expect(photo.length).toBeLessThanOrEqual(12000);
+  expect(photo.length).toBeLessThanOrEqual(20000);
 
   // Depth chart: tap a player's circle on the card to add their picture.
   await page.getByRole("tab", { name: "Depth chart" }).click();
@@ -147,6 +152,101 @@ test("My team: a player's picture on the profile and from the depth chart card",
   await page.getByRole("tab", { name: "Roster" }).click();
   await page.getByRole("button", { name: "Open Harvey Diehl" }).click();
   await expect(page.getByRole("dialog", { name: "Harvey Diehl" })).toContainText("Sign in to keep documents and pictures with this player.");
+  expect(errors).toEqual([]);
+});
+
+test("My team: the player card follows the form, frames a picture, carries a Starter tag and prints", async ({ page }) => {
+  const errors = errorsOf(page);
+  await page.goto("/roster");
+  await importFile(page, "roster.xlsx");
+
+  await page.getByRole("button", { name: "Open Casen Crawford" }).click();
+  const profile = page.getByRole("dialog", { name: "Casen Crawford" });
+  const card = profile.getByRole("article");
+  await expect(card).toHaveAttribute("aria-label", /^Casen Crawford, number 1/);
+  await expect(card.locator(".pc-num")).toContainText("1");
+
+  // The card reads the form as it is typed, saved or not.
+  await profile.getByLabel("Positions").fill("QB, S");
+  await profile.getByLabel("Height").fill("5'8\"");
+  await expect(card.locator(".pc-pos")).toHaveText("QB, S");
+  await expect(card.locator(".pc-facts")).toContainText("5'8\"");
+  await expect(card.locator(".pc-starter")).toHaveCount(0);
+  await profile.getByRole("checkbox", { name: "Starter" }).check();
+  await expect(card.locator(".pc-starter")).toHaveText("Starter");
+  await expect(card).toHaveAttribute("aria-label", /, Starter$/);
+
+  // Framing: zoom in and move the picture, cancel once, then keep one; it is a portrait that stays small.
+  await profile.getByLabel("Player picture").setInputFiles("tests/fixtures/player.png");
+  const frame = profile.getByRole("group", { name: "Frame the picture for Casen Crawford" });
+  await expect(frame.getByRole("img", { name: "Preview of the picture as framed" })).toBeVisible();
+  await frame.getByLabel("Zoom").fill("2");
+  await frame.getByLabel("Move the picture left or right").fill("0.2");
+  await frame.getByRole("button", { name: "Cancel" }).click();
+  await expect(card.locator(".pc-photo img")).toHaveCount(0);
+  await profile.getByLabel("Player picture").setInputFiles("tests/fixtures/player.png");
+  await frame.getByLabel("Zoom").fill("1.5");
+  await frame.getByRole("button", { name: "Use this picture" }).click();
+  await expect(card.locator(".pc-photo img")).toBeVisible();
+  const size = await card.locator(".pc-photo img").evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    return { w: img.naturalWidth, h: img.naturalHeight, chars: img.src.length };
+  });
+  expect(size).toMatchObject({ w: 192, h: 240 });
+  expect(size.chars).toBeLessThanOrEqual(20000);
+
+  // A picture dropped on the card goes to the same framing step; something that isn't a picture is refused.
+  await profile.getByRole("button", { name: "Remove picture" }).click();
+  await expect(card.locator(".pc-photo img")).toHaveCount(0);
+  await page.evaluate(async () => {
+    const c = Object.assign(document.createElement("canvas"), { width: 320, height: 200 });
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#c33";
+    g.fillRect(0, 0, 320, 200);
+    const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), "image/png"));
+    const drop = (file: File) => {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      document.querySelector(".pcd-drop")!.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    };
+    drop(new File(["not a picture"], "notes.txt", { type: "text/plain" }));
+    (window as unknown as { dropPicture: () => void }).dropPicture = () => drop(new File([blob], "dropped.png", { type: "image/png" }));
+  });
+  await expect(profile.getByRole("alert")).toContainText("That isn't a picture");
+  await page.evaluate(() => (window as unknown as { dropPicture: () => void }).dropPicture());
+  await expect(frame).toBeVisible();
+  await expect(profile.getByRole("alert")).toHaveCount(0);
+  await profile.getByRole("button", { name: "Use this picture" }).click();
+  await expect(card.locator(".pc-photo img")).toBeVisible();
+
+  // Print card shows this one card in the print preview, then Close puts the page back.
+  await profile.getByRole("button", { name: "Print card" }).click();
+  const preview = page.getByRole("dialog", { name: "Print preview: Casen Crawford card" });
+  await expect(preview).toBeVisible();
+  await expect(page.locator(".pc-sheet .pc")).toHaveCount(1);
+  await expect(page.locator(".pc-sheet .pc")).toContainText("Casen");
+  await expect(page.locator(".pc-sheet .pc .pc-starter")).toBeVisible();
+  await expect(page.locator(".hub-table")).toBeHidden();
+  await preview.getByRole("button", { name: "Close" }).click();
+  await expect(preview).toBeHidden();
+  await expect(page.locator(".pc-sheet")).toBeHidden();
+
+  // Saved, the Starter tag and the picture are kept on the player.
+  await profile.getByRole("button", { name: "Save player" }).click();
+  const saved = (await teams(page))[0].players.find((p) => p.firstName === "Casen") as unknown as { starter?: boolean; photo: string; positions: string };
+  expect(saved).toMatchObject({ starter: true, positions: "QB, S" });
+  expect(saved.photo).toMatch(/^data:image\/jpeg;base64,/);
+
+  // Print player cards: one card each for the players shown; Print cards on the ticked ones.
+  const count = (await teams(page))[0].players.length;
+  await page.getByRole("button", { name: "Print player cards" }).click();
+  await expect(page.locator(".pc-sheet .pc")).toHaveCount(count);
+  await page.getByRole("dialog", { name: /Print preview/ }).getByRole("button", { name: "Close" }).click();
+  await page.getByRole("checkbox", { name: "Select Harvey Diehl" }).check();
+  await page.getByRole("button", { name: "Print cards", exact: true }).click();
+  await expect(page.locator(".pc-sheet .pc")).toHaveCount(1);
+  await expect(page.locator(".pc-sheet .pc")).toContainText("Harvey");
+  await page.getByRole("dialog", { name: /Print preview/ }).getByRole("button", { name: "Close" }).click();
   expect(errors).toEqual([]);
 });
 

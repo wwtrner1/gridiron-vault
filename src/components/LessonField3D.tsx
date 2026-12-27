@@ -11,12 +11,14 @@ import type { CameraSide, FilmCamera, FixedCamera } from "../lib/film3d";
 import { EYE_LIMITS, ORBIT_LIMITS, ORBIT_START, momentOf, resolveCamera, shotFor } from "../lib/filmCameras";
 import type { Box, Followed, Shot } from "../lib/filmCameras";
 import { pathData, toWorld } from "../lib/geometry";
+import { eyesAt, marksFor, quarterbackId } from "../lib/lessonMarks";
 import { pointAt } from "../lib/motion";
 import { linesFor } from "../lib/teach";
 import type { Lesson, TeachStep } from "../lib/teach";
 import { CANVAS_W, FIRST_READ } from "../lib/types";
 import type { PathNode, PlayerNode, Point, Scene } from "../lib/types";
 import { LESSON_FPS, lessonInk } from "./LessonField";
+import { MarkLayer, blobTexture, dashes, strip } from "./lessonMarks3D";
 
 /*
  * The Film Room in 3D (2026-11-20, Wes: cleared by the attorney's patent review).
@@ -132,61 +134,90 @@ function routePoints(node: PathNode, m: Map3): THREE.Vector2[] {
   return out;
 }
 
-/** A flat strip along a line on the grass. */
-function strip(pts: THREE.Vector2[], width: number, y: number): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const idx: number[] = [];
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[Math.max(0, i - 1)];
-    const b = pts[Math.min(pts.length - 1, i + 1)];
-    const d = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
-    const nx = -d.y * (width / 2);
-    const nz = d.x * (width / 2);
-    pos.push(pts[i].x + nx, y, pts[i].y + nz, pts[i].x - nx, y, pts[i].y - nz);
-    if (i > 0) {
-      const k = i * 2;
-      idx.push(k - 2, k - 1, k, k - 1, k + 1, k);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  return g;
-}
-
-/** Splits a line into dashes (a dashed or motion line in the drawing). */
-function dashes(pts: THREE.Vector2[], on: number, off: number): THREE.Vector2[][] {
-  const out: THREE.Vector2[][] = [];
-  let cur: THREE.Vector2[] = [pts[0]];
-  let left = on;
-  let drawing = true;
-  for (let i = 1; i < pts.length; i++) {
-    let a = pts[i - 1].clone();
-    const b = pts[i];
-    let seg = a.distanceTo(b);
-    while (seg > left) {
-      const p = a.clone().lerp(b, left / seg);
-      if (drawing) {
-        cur.push(p);
-        out.push(cur);
-      } else cur = [p];
-      seg -= left;
-      a = p;
-      drawing = !drawing;
-      left = drawing ? on : off;
-    }
-    left -= seg;
-    if (drawing) cur.push(b.clone());
-  }
-  if (drawing && cur.length > 1) out.push(cur);
-  return out;
-}
-
 function canvasTexture(c: HTMLCanvasElement): THREE.CanvasTexture {
   const tx = new THREE.CanvasTexture(c);
   tx.colorSpace = THREE.SRGBColorSpace;
   tx.anisotropy = 8;
   return tx;
+}
+
+/** A small seeded random, so the turf comes out the same every time it is painted. */
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Grass, not a green rectangle (2026-12-05, Wes: a competitor's field is "way better designed"):
+ * big soft patches of lighter and darker turf, the streaks the mower leaves along the field,
+ * and a fine grain, each a gray tile laid over the painted field with a soft-light blend, so
+ * the white paint keeps its color and only picks up the texture. The tiles are small and
+ * repeat, so the cost is the same at any field size.
+ */
+function turfGrain(g: CanvasRenderingContext2D, w: number, h: number, dark: boolean) {
+  const rand = seeded(20261205);
+  const tile = (size: number, draw: (t: CanvasRenderingContext2D) => void) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    draw(c.getContext("2d")!);
+    return g.createPattern(c, "repeat")!;
+  };
+  const lay = (pattern: CanvasPattern, alpha: number) => {
+    g.globalCompositeOperation = "soft-light";
+    g.globalAlpha = alpha;
+    g.fillStyle = pattern;
+    g.fillRect(0, 0, w, h);
+  };
+  const patches = tile(512, (t) => {
+    t.fillStyle = "#808080";
+    t.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 64; i++) {
+      const x = rand() * 512;
+      const y = rand() * 512;
+      const r = 34 + rand() * 96;
+      const v = rand() < 0.5 ? 0 : 255;
+      // Drawn again across each edge, so the tile repeats without a seam.
+      for (const dx of [-512, 0, 512])
+        for (const dy of [-512, 0, 512]) {
+          const grd = t.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+          grd.addColorStop(0, `rgba(${v},${v},${v},.26)`);
+          grd.addColorStop(1, `rgba(${v},${v},${v},0)`);
+          t.fillStyle = grd;
+          t.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+        }
+    }
+  });
+  lay(patches, dark ? 0.7 : 0.6);
+  const mow = tile(256, (t) => {
+    t.fillStyle = "#808080";
+    t.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 420; i++) {
+      const x = Math.floor(rand() * 256);
+      const y = rand() * 256;
+      const len = 14 + rand() * 70;
+      const v = rand() < 0.5 ? 20 : 235;
+      t.fillStyle = `rgba(${v},${v},${v},${0.1 + rand() * 0.18})`;
+      for (const dy of [-256, 0]) t.fillRect(x, y + dy, 1 + (rand() < 0.3 ? 1 : 0), len);
+    }
+  });
+  lay(mow, dark ? 0.55 : 0.5);
+  const fine = tile(128, (t) => {
+    const img = t.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = 128 + (rand() - 0.5) * 84;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    t.putImageData(img, 0, 0);
+  });
+  lay(fine, 0.45);
+  g.globalCompositeOperation = "source-over";
+  g.globalAlpha = 1;
 }
 
 /** A round chip with a letter, as on the flat field, floating over a player's head. */
@@ -359,6 +390,8 @@ type Mover = {
   body: Body;
   chip: THREE.Sprite;
   ring: THREE.Mesh | null;
+  /** A soft patch on the grass under him, for a picture drawn without shadows. */
+  blob: THREE.Mesh | null;
   track: Point[];
   /** Distance run up to each frame, in yards, so the stride follows the ground covered. */
   run: number[];
@@ -378,7 +411,7 @@ class Stage {
   private fixed = new THREE.Group();
   private ink = new THREE.Group();
   private zones = new THREE.Group();
-  private marks = new THREE.Group();
+  private layer = new MarkLayer();
   private movers: Mover[] = [];
   private ball: THREE.Mesh;
   private hemi = new THREE.HemisphereLight("#dfefff", "#2b4a2a", 1);
@@ -401,7 +434,6 @@ class Stage {
   map: Map3 | null = null;
   props: Props | null = null;
   inkKey = "";
-  marksKey = "";
   play: Box = { x0: -10, x1: 10, z0: -6, z1: 18 };
   snap: Box = { x0: -10, x1: 10, z0: -6, z1: 12 };
 
@@ -421,7 +453,7 @@ class Stage {
     this.renderer.shadowMap.enabled = !light;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    this.world.add(this.fixed, this.zones, this.ink, this.marks, this.hemi, this.sun, this.sun.target);
+    this.world.add(this.fixed, this.zones, this.ink, this.layer.group, this.hemi, this.sun, this.sun.target);
     this.sun.castShadow = !light;
     this.sun.shadow.mapSize.set(2048, 2048);
     const sc = this.sun.shadow.camera;
@@ -502,6 +534,26 @@ class Stage {
       for (let x = -half; x < half; x += 2.4) g.fillRect(px(x + 1.2), py(z1), 1.2 * P, (z1 - z0) * P);
       g.globalAlpha = 1;
     }
+    // Worn turf down the middle of the field between the hash marks, where every snap is played.
+    if (!m.flag) {
+      const wear = (zc: number, rz: number, a: number) => {
+        const cx = px(0);
+        const cy = py(zc);
+        const rx = (half / 3 + 3) * P;
+        g.save();
+        g.translate(cx, cy);
+        g.scale(1, (rz * P) / rx);
+        const grd = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+        grd.addColorStop(0, `rgba(${dark ? "120,104,52" : "150,128,60"},${a})`);
+        grd.addColorStop(1, "rgba(120,104,52,0)");
+        g.fillStyle = grd;
+        g.fillRect(-rx, -rx, rx * 2, rx * 2);
+        g.restore();
+      };
+      wear(4, 12, 0.34);
+      wear(28, 10, 0.2);
+      wear(-14, 9, 0.18);
+    }
     const white = "rgba(255,255,255,.92)";
     const line = (z: number, w: number, color = white) => {
       g.fillStyle = color;
@@ -537,6 +589,7 @@ class Stage {
     g.lineWidth = 0.42 * P;
     g.strokeRect(px(half), py(z1), half * 2 * P, (z1 - z0) * P);
     line(0, 0.3, "#3FD3EE");
+    turfGrain(g, c.width, c.height, dark);
     const tex = canvasTexture(c);
     const geo = new THREE.BufferGeometry();
     const w = half + apron;
@@ -571,20 +624,35 @@ class Stage {
 
   /** The ground a camera sees past the field: stands down both sides and behind both ends, and goal posts where the drawing has a goal line. */
   private stadium(m: Map3, dark: boolean, back: number, front: number, team?: { primary: string; secondary: string }) {
+    // A crowd in rows: seats, then fans (a head over a shirt) in the team's colors and a lot of
+    // neutral ones, with gaps. The same crowd every time, so two pictures of one play match.
     const crowd = document.createElement("canvas");
-    crowd.width = 256;
-    crowd.height = 64;
+    crowd.width = 512;
+    crowd.height = 128;
     const g = crowd.getContext("2d")!;
-    g.fillStyle = dark ? "#0f1b2d" : "#6c7b8c";
-    g.fillRect(0, 0, 256, 64);
-    const dots = [team?.primary ?? CYAN, team?.secondary ?? "#ffffff", "#d9e2ec", dark ? "#26384f" : "#93a2b3", dark ? "#1a2a40" : "#7f8fa1"];
-    // The same crowd every time (no random numbers), so two pictures of one play match.
-    for (let i = 0, n = 7; i < 900; i++) {
-      n = (n * 16807) % 2147483647;
-      g.fillStyle = dots[n % dots.length];
-      g.globalAlpha = dark ? 0.5 : 0.75;
-      g.fillRect(n % 256, (n >> 9) % 64, 3, 4);
+    const rand = seeded(7);
+    g.fillStyle = dark ? "#0b1626" : "#55657a";
+    g.fillRect(0, 0, 512, 128);
+    const shirts = [team?.primary ?? CYAN, team?.secondary ?? "#ffffff", "#d9e2ec", "#e4ecf4", dark ? "#33485f" : "#8797aa", dark ? "#22344b" : "#6f8094", "#c95a4d", "#e9c46a"];
+    const skin = ["#e0b08c", "#c68e63", "#8d5a3b", "#f1cfae"];
+    const rowH = 8;
+    for (let r = 0; r < 16; r++) {
+      const y = r * rowH;
+      g.globalAlpha = 1;
+      g.fillStyle = dark ? "#16263b" : "#7c8da1";
+      g.fillRect(0, y + rowH - 2, 512, 2);
+      for (let x = (r % 2) * 3; x < 512; x += 6) {
+        if (rand() < 0.14) continue;
+        g.globalAlpha = (dark ? 0.62 : 0.9) * (0.75 + rand() * 0.25);
+        g.fillStyle = shirts[Math.floor(rand() * rand() * shirts.length)];
+        g.fillRect(x, y + 3, 5, 4);
+        g.fillStyle = skin[Math.floor(rand() * skin.length)];
+        g.beginPath();
+        g.arc(x + 2.5, y + 2.2, 1.7, 0, Math.PI * 2);
+        g.fill();
+      }
     }
+    g.globalAlpha = 1;
     const tex = canvasTexture(crowd);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     const stand = (len: number, tiers: number) => {
@@ -593,7 +661,7 @@ class Stage {
         const h = 4 + i * 3.6;
         const t = tex.clone();
         t.needsUpdate = true;
-        t.repeat.set(len / 30, 1);
+        t.repeat.set(len / 40, 1);
         const box = new THREE.Mesh(new THREE.BoxGeometry(len, h, 7), new THREE.MeshStandardMaterial({ map: t, roughness: 1 }));
         box.position.set(0, h / 2, i * 7);
         group.add(box);
@@ -607,6 +675,31 @@ class Stage {
       side.rotation.y = (-sgn * Math.PI) / 2;
       side.position.set(-sgn * (m.halfW + 22), 0, midZ);
       this.fixed.add(side);
+    }
+    // The boards along the sidelines: the team's color with the name and ours, lit like LEDs.
+    const board = document.createElement("canvas");
+    board.width = 1024;
+    board.height = 64;
+    const bg = board.getContext("2d")!;
+    bg.fillStyle = team?.primary ?? NAVY;
+    bg.fillRect(0, 0, 1024, 64);
+    bg.fillStyle = lum(team?.primary ?? NAVY) > 0.5 ? NAVY : "#ffffff";
+    bg.font = `700 30px ${FONT}`;
+    bg.textAlign = "center";
+    bg.textBaseline = "middle";
+    bg.fillText("GRIDIRONVAULT   ·   WIN THE GAME   ·   GRIDIRONVAULT   ·   WIN THE GAME", 512, 34);
+    bg.fillStyle = team?.secondary ?? CYAN;
+    bg.fillRect(0, 0, 1024, 5);
+    bg.fillRect(0, 59, 1024, 5);
+    const boardTex = canvasTexture(board);
+    for (const sgn of [1, -1]) {
+      const wall = new THREE.Mesh(
+        new THREE.PlaneGeometry(front - back, 1.3),
+        new THREE.MeshStandardMaterial({ map: boardTex, emissiveMap: boardTex, emissive: "#ffffff", emissiveIntensity: dark ? 0.6 : 0.18, roughness: 0.8 }),
+      );
+      wall.rotation.y = sgn > 0 ? -Math.PI / 2 : Math.PI / 2;
+      wall.position.set(sgn * (m.halfW + 11), 0.65, midZ);
+      this.fixed.add(wall);
     }
     const wide = (m.halfW + 22) * 2 + 20;
     const farEnd = stand(wide, this.soft ? 2 : 3);
@@ -656,9 +749,11 @@ class Stage {
     for (const mv of this.movers) {
       this.world.remove(mv.body.root, mv.chip);
       if (mv.ring) this.world.remove(mv.ring);
+      if (mv.blob) this.world.remove(mv.blob);
       dispose(mv.body.root);
       dispose(mv.chip);
       if (mv.ring) dispose(mv.ring);
+      if (mv.blob) dispose(mv.blob);
     }
     this.movers = [];
     this.props = p;
@@ -718,8 +813,7 @@ class Stage {
       this.zones.add(zone);
     });
     this.inkKey = "";
-    this.marksKey = "";
-    this.clearGroup(this.marks);
+    this.layer.reset();
   }
 
   private add(o: { id: string; letter: string; side: "offense" | "defense"; zone: boolean; track: Point[]; kit: Kit; frame: number; fill: string; start: Point }) {
@@ -733,7 +827,14 @@ class Stage {
     const run = [0];
     for (let i = 1; i < o.track.length; i++) run.push(run[i - 1] + Math.hypot((o.track[i].x - o.track[i - 1].x) / m.ux, (o.track[i].y - o.track[i - 1].y) / m.uz));
     const start = new THREE.Vector2(m.X(o.start.x), m.Z(o.start.y));
-    const mover: Mover = { id: o.id, body, chip: c, ring: null, track: o.track, run, side: o.side, letter: o.letter.toUpperCase(), zone: o.zone, start, at: start.clone(), face: o.side === "offense" ? 0 : Math.PI };
+    let blob: THREE.Mesh | null = null;
+    if (!this.renderer.shadowMap.enabled) {
+      blob = new THREE.Mesh(new THREE.PlaneGeometry(2.7 * TALL, 2.7 * TALL), new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+      blob.rotation.x = -Math.PI / 2;
+      blob.renderOrder = 1;
+      this.world.add(blob);
+    }
+    const mover: Mover = { id: o.id, body, chip: c, ring: null, blob, track: o.track, run, side: o.side, letter: o.letter.toUpperCase(), zone: o.zone, start, at: start.clone(), face: o.side === "offense" ? 0 : Math.PI };
     this.world.add(body.root, c);
     this.movers.push(mover);
   }
@@ -760,7 +861,13 @@ class Stage {
       const width = Math.max(0.32, (n.width * 2) / m.uz) * (bold ? 1.6 : 1) * (first && id === "call" ? 1.25 : 1);
       const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
       const parts = n.style === "solid" ? [pts] : dashes(pts, n.style === "dotted" ? 0.35 : 1.1, n.style === "dotted" ? 0.45 : 0.7);
-      for (const part of parts) if (part.length > 1) this.ink.add(new THREE.Mesh(strip(part, width, 0.05), mat));
+      // At night a bold route glows on the grass, like a line under the lights.
+      const glow = bold && p.dark ? new THREE.MeshBasicMaterial({ color, transparent: true, opacity: first ? 0.3 : 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }) : null;
+      for (const part of parts)
+        if (part.length > 1) {
+          if (glow) this.ink.add(new THREE.Mesh(strip(part, width * 2.8, 0.045), glow));
+          this.ink.add(new THREE.Mesh(strip(part, width, 0.05), mat));
+        }
       const a = pts[pts.length - 2];
       const b = pts[pts.length - 1];
       const d = new THREE.Vector2(b.x - a.x, b.y - a.y).normalize();
@@ -819,6 +926,7 @@ class Stage {
         if (d.length() > 0.3) face = Math.atan2(d.x, d.y);
       }
       mv.body.root.position.set(pos.x, 0, pos.y);
+      mv.blob?.position.set(pos.x, 0.035, pos.y);
       mv.body.root.rotation.y = face;
       mv.at.copy(pos);
       mv.face = face;
@@ -847,6 +955,7 @@ class Stage {
       mv.body.sample(entries);
       const dimmed = id === "job" && (mv.side === "defense" || mv.letter !== p.who);
       mv.body.dim(dimmed ? 0.3 : 1);
+      if (mv.blob) (mv.blob.material as THREE.MeshBasicMaterial).opacity = dimmed ? 0.3 : 1;
       mv.chip.position.set(pos.x, 2.75 * TALL, pos.y);
       (mv.chip.material as THREE.SpriteMaterial).opacity = dimmed ? 0.3 : 1;
       const s = thrown ? status.get(mv.id) : undefined;
@@ -861,21 +970,6 @@ class Stage {
         mv.ring.visible = true;
       } else if (mv.ring) mv.ring.visible = false;
     }
-
-    // Read order: gold badges where each route ends (made once a step, not every frame).
-    const marksKey = id === "read" ? `read|${result.look.id}|${this.inkKey}` : "";
-    if (marksKey !== this.marksKey) {
-      this.marksKey = marksKey;
-      this.clearGroup(this.marks);
-    }
-    if (id === "read" && !this.marks.children.length)
-      for (const r of result.rows) {
-        const b = chip(String(r.read), GOLD, NAVY, NAVY);
-        b.scale.set(0.95, 0.95, 1);
-        b.userData.size = [0.95, 0.95];
-        b.position.set(m.X(r.end.x), 3.2 * TALL, m.Z(r.end.y));
-        this.marks.add(b);
-      }
 
     const qb = qbHand as THREE.Vector3 | null;
     const to = targetAt as THREE.Vector3 | null;
@@ -914,7 +1008,21 @@ class Stage {
       const hidden = shot === "eyes" && mv === rider;
       mv.body.root.visible = !hidden;
       mv.chip.visible = !hidden;
+      if (mv.blob) mv.blob.visible = !hidden;
     }
+    // The marks: what this step is about, drawn from the same numbers the flat field and the video read.
+    const here = (mid: string) => this.movers.find((mv) => mv.id === mid)?.at;
+    const qid = quarterbackId(p.scene);
+    const aim = marksFor(p.lesson, p.scene, id, p.who, p.t);
+    const look = aim.cone ? eyesAt(p.lesson, p.t) : null;
+    this.layer.update(aim, {
+      at: here,
+      world: (q) => new THREE.Vector2(m.X(q.x), m.Z(q.y)),
+      qb: qid ? (here(qid) ?? null) : null,
+      eyes: look ? { at: new THREE.Vector2(m.X(look.at.x), m.Z(look.at.y)), read: look.read } : null,
+      hidden: shot === "eyes" ? (rider?.id ?? null) : null,
+      dark: p.dark,
+    });
     // Follow the lesson is the lesson's own camera work: a From or Follow the ball saved for another camera doesn't reach it.
     const own = p.camera === "auto";
     const side = own ? "offense" : (p.side ?? "offense");
@@ -948,6 +1056,7 @@ class Stage {
     d.side = side;
     d.follow = follow && (shot === "zoom" || shot === "eyes") ? (rider?.id ?? "") : "";
     d.goal = s.pos.map((v) => v.toFixed(1)).join(",");
+    d.marks = this.layer.summary;
     if (turnsByHand(shot)) d.drag = "1";
     else delete d.drag;
     this.kick(cut);
@@ -1038,12 +1147,13 @@ class Stage {
       o.scale.set(base[0] * k, base[1] * k, 1);
     };
     for (const mv of this.movers) size(mv.chip, 0.05, 0.45, 3.4);
-    for (const b of this.marks.children) size(b, 0.045, 0.9, 3.2);
     for (const z of this.zones.children) for (const c of z.children) if (c.userData.tag) size(c, 0.04, 0.8, 3);
+    this.layer.fit(size, (cid) => this.movers.find((mv) => mv.id === cid)?.chip);
   }
 
   dispose() {
     cancelAnimationFrame(this.raf);
+    this.layer.dispose();
     dispose(this.world);
     this.renderer.dispose();
   }
@@ -1068,7 +1178,7 @@ function dispose(root: THREE.Object3D) {
     for (const mt of mats) {
       const map = (mt as THREE.MeshBasicMaterial).map;
       // Jersey letters are shared between players and kept for the visit.
-      if (map && ![...numberCache.values()].includes(map as THREE.CanvasTexture)) map.dispose();
+      if (map && !map.userData.keep && ![...numberCache.values()].includes(map as THREE.CanvasTexture)) map.dispose();
       mt.dispose();
     }
   });

@@ -67,4 +67,4 @@
 .play-thumb.is-paint:hover, .play-thumb.is-paint:focus-visible { outline: 3px solid var(--cyan); outline-offset: -3px; }
 
 /* The Ready-to-Go playbook offer. */
-.vault-ready { border-left: 4px solid var(--cyan); }
+.vault-ready, .vault-eleven { border-left: 4px solid var(--cyan); }

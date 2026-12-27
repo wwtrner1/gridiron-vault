@@ -1,0 +1,53 @@
+# After a merge to main, waits for Netlify's production deploy of that commit, then checks the live
+# site really answers (/api/me and the home page). Netlify calls a deploy "ready" when its files are
+# uploaded, not when its functions load: on 2026-12-24 every /api call answered 502 for almost four
+# hours behind a "ready" deploy. A failed run here is GitHub's email and a red X on the commit.
+# Logic and what it checks: scripts/post-deploy-check.mjs.
+# Uses the NETLIFY_AUTH_TOKEN repository secret (same as the DB branch cleanup) to see the deploy;
+# without a working token it waits a fixed few minutes and still checks the site.
+name: Production check
+
+on:
+  push:
+    branches: [main]
+    # The same files Netlify's ignore rule in netlify.toml skips, so a push that deploys nothing
+    # doesn't wait for a deploy. Keep the two lists in step.
+    paths-ignore:
+      - "docs/**"
+      - "tests/**"
+      - "scripts/**"
+      - ".github/**"
+      - ".claude/**"
+      - "**.md"
+      - "playwright.config.ts"
+  # By hand from the Actions tab: checks the live site as it is right now, no deploy wait.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer merge makes this one moot: the live site is what the check is about. (A by-hand run has
+# its own group, so it never cancels the check that is waiting on a real deploy.)
+concurrency:
+  group: production-check-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  live-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wait for the deploy, then check the live site
+        env:
+          SITE_URL: https://gridiron-vault.com
+          SITE_ID: 1f46d552-5d7e-44b2-bb9b-b9b243241315
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          # A push waits for that commit's deploy; a by-hand run just checks the site.
+          SHA: ${{ github.event_name == 'push' && github.sha || '' }}
+        run: node scripts/post-deploy-check.mjs

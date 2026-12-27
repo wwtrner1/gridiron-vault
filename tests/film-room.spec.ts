@@ -274,3 +274,62 @@ test("Film Room tips show once, ring each control, and come back from the Tips b
   await expect(tips).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("Film Room marks what each step is about: a spotlight, the quarterback's cone, read badges and a callout that waits for the ball", async ({ page }) => {
+  const errors = errorsOf(page);
+  await seedReady(page);
+  await page.getByRole("button", { name: "Open 17 · Stick in the designer" }).click();
+  await page.locator(".stage-frame svg").first().waitFor();
+  await menuButton(page, "teach").click();
+  await page.getByRole("button", { name: "Film Room: teach this play" }).click();
+  const room = page.getByRole("dialog", { name: /Film Room/ });
+  const steps = room.locator(".fr-steps button");
+  const mark = (kind: string) => room.locator(`.fr-field svg [data-mark="${kind}"]`);
+
+  // The look and the zones stay clean.
+  await expect(room.locator(".fr-field svg [data-mark]")).toHaveCount(0);
+  await steps.nth(1).click();
+  await expect(room.locator(".fr-field svg [data-mark]")).toHaveCount(0);
+
+  // The call: the quarterback in cyan, the first read in gold, "FIRST READ", and a numbered badge per read joined by a line.
+  await steps.nth(2).click();
+  await expect(mark("spot")).toHaveCount(2);
+  await expect(room.locator('.fr-field svg [data-mark="spot"][data-tone="cyan"]')).toHaveCount(1);
+  await expect(room.locator('.fr-field svg [data-mark="spot"][data-tone="gold"]')).toHaveCount(1);
+  await expect(mark("callout")).toHaveCount(1);
+  await expect(mark("callout")).toContainText("FIRST READ");
+  await expect(mark("read")).toHaveCount(3);
+  await expect(mark("read").nth(0)).toContainText("1");
+  await expect(mark("progression")).toHaveCount(1);
+  await expect(mark("cone")).toHaveCount(0);
+
+  // The snap: the quarterback's cone opens toward the read he is on.
+  await steps.nth(3).click();
+  await expect(mark("cone")).toHaveCount(1);
+  await expect(mark("callout")).toHaveCount(0);
+  await expect(room.locator('.fr-field svg [data-mark="read"][data-active="true"]')).toHaveCount(1);
+
+  // The read: once the ball is out, the receiver he threw to is lit in his status color with the callout.
+  await steps.nth(4).click();
+  await expect(mark("callout")).toHaveCount(1);
+  await expect(mark("callout")).toContainText(/OPEN|TIGHT|COVERED/);
+  await expect(mark("cone")).toHaveCount(1);
+  await expect(room.locator('.fr-field svg [data-mark="spot"]:not([data-tone="cyan"])')).toHaveCount(1);
+
+  // Your job: one player isolated and named; the rest of the field falls back.
+  await steps.nth(5).click();
+  await expect(mark("isolate")).toHaveCount(1);
+  await expect(mark("callout")).toContainText("YOUR JOB");
+  await expect(mark("spot")).toHaveCount(1);
+  await expect(mark("cone")).toHaveCount(0);
+  await expect(mark("read")).toHaveCount(0);
+
+  // The marks are pictures: nothing in them is read out, and the light look passes axe with them on.
+  await expect(room.locator('.fr-field svg [data-marks]:not([aria-hidden="true"])')).toHaveCount(0);
+  await room.getByRole("group", { name: "Look" }).getByRole("button", { name: "Light" }).click();
+  await steps.nth(2).click();
+  await expect(mark("callout")).toContainText("FIRST READ");
+  const axe = await new AxeBuilder({ page }).include(".fr").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+  expect(errors).toEqual([]);
+});

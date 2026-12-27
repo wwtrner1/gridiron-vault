@@ -87,7 +87,7 @@
 .hub-find { position: relative; flex: 1; min-width: 220px; max-width: 420px; }
 .hub-find svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); }
 .hub-find .input { padding-left: 32px; width: 100%; }
-.hub-table-wrap { overflow-x: auto; margin-bottom: 8px; }
+.hub-table-wrap { overflow-x: auto; margin-bottom: 8px; position: relative; }
 .hub-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .hub-table th, .hub-table td { padding: 9px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-2); }
 .hub-table th { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
@@ -285,7 +285,7 @@
 .fo-row .input { flex: 1 1 220px; min-width: 0; }
 
 /* Player pictures, Remove selected, sizes (roster and depth chart) */
-.hub-face { display: inline-block; flex: none; border-radius: 50%; object-fit: cover; vertical-align: middle; background: var(--white); box-shadow: 0 0 0 1px var(--border); }
+.hub-face { display: inline-block; flex: none; border-radius: 50%; object-fit: cover; object-position: 50% 20%; vertical-align: middle; background: var(--white); box-shadow: 0 0 0 1px var(--border); }
 .hub-face-none { display: inline-flex; align-items: center; justify-content: center; background: var(--cyan-soft); color: var(--cyan-ink); font-weight: 700; letter-spacing: .02em; }
 .hub-player .hub-face { float: left; margin: -4px 8px 0 0; }
 .hub-pick { width: 1%; }

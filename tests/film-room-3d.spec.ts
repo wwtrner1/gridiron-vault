@@ -24,6 +24,8 @@ const brandCam = (page: Page) => page.evaluate(() => JSON.parse(localStorage.get
 const brandView = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("grid1ronvault.brand.v1") ?? "{}").filmView ?? null);
 
 test("Film Room draws the lesson in 3D, follows the steps with the camera, and keeps the pick", async ({ page }) => {
+  // A software renderer (CI) draws about a frame a second and this walks every step, so a slow runner needs more than the default 45 s (it took 34 s on a good one).
+  test.setTimeout(120_000);
   const errors = errorsOf(page);
   await seedReady(page);
   const room = await openRoom(page);
@@ -52,6 +54,13 @@ test("Film Room draws the lesson in 3D, follows the steps with the camera, and k
   await room.locator(".fr-steps button").nth(4).click();
   await expect(canvas).toHaveAttribute("data-camera", "auto:read");
   await expect(canvas).toHaveAttribute("data-shot", "qb");
+  // The marks follow the step, as on the flat field: the quarterback's cone and the callout for the throw on the read.
+  await expect(canvas).toHaveAttribute("data-marks", /spots:cyan\+\w+ cone reads:3 callouts:(OPEN|TIGHT|COVERED)/);
+  await room.locator(".fr-steps button").nth(2).click();
+  await expect(canvas).toHaveAttribute("data-marks", "spots:cyan+gold reads:3 callouts:FIRST READ");
+  await room.locator(".fr-steps button").nth(0).click();
+  await expect(canvas).toHaveAttribute("data-marks", "");
+  await room.locator(".fr-steps button").nth(4).click();
   await expect(camera.locator("option")).toHaveCount(12);
   await camera.selectOption("overhead");
   await expect(canvas).toHaveAttribute("data-camera", "overhead");

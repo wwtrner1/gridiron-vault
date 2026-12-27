@@ -34,7 +34,7 @@ export function ToolGrid({ onWatch }: { onWatch: (w: Watch) => void }) {
                   <li key={item.to}>
                     <Link to={item.to} className="ta-card">
                       {shot ? (
-                        <img className="ta-shot" src={`/shots/${shot}.webp`} alt="" width={960} height={600} loading="lazy" />
+                        <img className="ta-shot" src={`/shots/${shot}.webp`} alt={`Screenshot of the ${item.label} screen`} width={960} height={600} loading="lazy" />
                       ) : (
                         <span className="ta-shot ta-shot-icon" aria-hidden="true">
                           <Icon name={item.icon} size={44} />

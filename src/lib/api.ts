@@ -115,6 +115,8 @@ export const api = {
   checkout: (offer: string) => request<{ url: string }>("billing/checkout", { method: "POST", body: JSON.stringify({ offer }) }),
   /** How many of the founding spots ($9 Head Coach for life) are left. Public: the Pricing page asks signed in or not. */
   foundingSpots: () => request<{ total: number; left: number }>("billing/founding"),
+  /** Real counts for the home page's usage line (see src/lib/trust.ts). Public: signed in or not. */
+  siteStats: () => request<unknown>("stats"),
   billingPortal: () => request<{ url: string }>("billing/portal", { method: "POST", body: "{}" }),
   pausePlan: (months: number) => request<{ pausedUntil: string }>("billing/pause", { method: "POST", body: JSON.stringify({ months }) }),
   resumePlan: () => request<{ ok: true }>("billing/resume", { method: "POST", body: "{}" }),

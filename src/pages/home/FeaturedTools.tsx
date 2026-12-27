@@ -60,7 +60,7 @@ export function FeaturedTools({ onWatch }: { onWatch: (w: Watch) => void }) {
         <div className="ft-stage" role="tabpanel" id={`${id}-p`} aria-labelledby={`${id}-t${at}`}>
           <div className="ft-top">
             <button type="button" className="ft-poster" tabIndex={-1} aria-hidden="true" onClick={() => onWatch({ clip: tool.clip })}>
-              <img src={clip.poster} alt="" width={1280} height={720} />
+              <img src={clip.poster} alt={`${tool.name}: the opening frame of the video`} width={1280} height={720} />
               <span className="ft-watch">
                 <Icon name="play" size={16} />
                 Watch · {clock(clip.seconds)}

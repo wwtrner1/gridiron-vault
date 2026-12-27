@@ -3,7 +3,9 @@ import { sendNotice } from "../front-office/send.js";
 
 /**
  * The personal thank-you email to a new coach (2026-11-29, Wes: "If a user creates an account, send a personal thank
- * you email and ask them to please let us know if they have any issues or thoughts to make it fit their needs").
+ * you email and ask them to please let us know if they have any issues or thoughts to make it fit their needs"). It is
+ * signed by Griddy, like the note the morning after a trial ends (Wes, 2026-12-27), never by a person's name. Griddy is
+ * the app's assistant, so the words never claim that he reads the replies: a coach does.
  *
  * `ensureProfile` (netlify/functions/api.ts) sends it beside the owner's new-signup notice, once per account, the moment
  * the profile row is first made. That is the coach's first signed-in call, which Identity only allows after the email
@@ -41,14 +43,16 @@ export function greetingName(name: string, email: string) {
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export const WELCOME_SUBJECT = "Thanks for joining GridIronVault";
+/** Under the signature: this is the first email a coach gets, before they have met Griddy in the app. */
+const WELCOME_ROLE = "Your coaching assistant at GridIronVault";
 
 export function composeWelcomeEmail(info: WelcomeInfo): { subject: string; text: string; html: string } {
   const first = greetingName(info.name, info.email);
   const paragraphs = [
     "Thank you for creating a GridIronVault account. It means a lot that you're giving it a try with your team.",
-    "If anything doesn't work the way you expect, or you have an idea that would make it fit your needs better, please reply to this email and let me know. I read every reply.",
+    "If anything doesn't work the way you expect, or you have an idea that would make it fit your needs better, please reply to this email. A coach reads every reply.",
   ];
-  const text = [`Hi ${first},`, "", ...paragraphs.flatMap((p) => [p, ""]), "Wes", "GridIronVault", "https://gridiron-vault.com"].join("\n");
+  const text = [`Hi ${first},`, "", ...paragraphs.flatMap((p) => [p, ""]), "Griddy", WELCOME_ROLE, "https://gridiron-vault.com"].join("\n");
   // A letter, not a newsletter: the site's navy band with the mark, then plain paragraphs and the signature.
   const html = `<!doctype html>
 <html><body style="margin:0;padding:0;background:#F5F8FA;">
@@ -62,8 +66,8 @@ export function composeWelcomeEmail(info: WelcomeInfo): { subject: string; text:
 <tr><td style="padding:28px 24px 8px;font-family:Barlow,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.55;color:#0B1524;">
 <p style="margin:0 0 16px;">Hi ${escapeHtml(first)},</p>
 ${paragraphs.map((p) => `<p style="margin:0 0 16px;">${escapeHtml(p)}</p>`).join("\n")}
-<p style="margin:24px 0 4px;">Wes</p>
-<p style="margin:0 0 24px;color:#4A6378;">GridIronVault &middot; <a href="https://gridiron-vault.com" style="color:#0B8FA8;text-decoration:none;">gridiron-vault.com</a></p>
+<p style="margin:24px 0 4px;">Griddy</p>
+<p style="margin:0 0 24px;color:#4A6378;">${WELCOME_ROLE} &middot; <a href="https://gridiron-vault.com" style="color:#0B8FA8;text-decoration:none;">gridiron-vault.com</a></p>
 </td></tr>
 </table>
 </td></tr>

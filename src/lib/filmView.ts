@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { brandStore, hasBrand, inkOn, useBrand } from "./brand";
 import type { FilmView } from "./brandData";
 import { DEFAULT_CAMERA, canDraw3d, followsPlayer } from "./film3d";
+import { DEFAULT_PACE, isPace } from "./pace";
+import type { PaceId } from "./pace";
 import type { CameraPick, FilmCamera } from "./film3d";
 import { buildLesson, canTeach, defaultLook, teachLooks } from "./teach";
 import type { Lesson, TeachLook } from "./teach";
@@ -153,4 +155,26 @@ export function usePlayLesson(scene: Scene, name: string, rushYards: number) {
     colors: teamOn ? { primary: brand.primary, secondary: brand.secondary } : undefined,
     team: teamOn ? { name: brand.name, logo: brand.logo ?? undefined, primary: brand.primary, secondary: brand.secondary, ink: inkOn(brand.primary) } : undefined,
   };
+}
+
+/**
+ * How fast Run play moves a player. A coach's pick is kept with the team brand
+ * on the account, so it follows him to every device; anyone else's lasts the
+ * visit. Youth (the Film Room's pace) is the default.
+ */
+export function usePace(coach: boolean) {
+  const brand = useBrand();
+  const [mine, setMine] = useState<PaceId | undefined>();
+  const pace: PaceId = mine ?? (coach && isPace(brand.runPace) ? brand.runPace : DEFAULT_PACE);
+  const setPace = (id: PaceId) => {
+    setMine(id);
+    if (coach && (brand.runPace ?? DEFAULT_PACE) !== id) {
+      try {
+        brandStore.set({ runPace: id === DEFAULT_PACE ? undefined : id });
+      } catch {
+        /* storage full: the pick lasts this visit */
+      }
+    }
+  };
+  return { pace, setPace };
 }

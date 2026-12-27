@@ -12,7 +12,7 @@ import "../styles/legal.css";
  * players-and-kids section, which covers minors' roster data) before relying on them.
  */
 
-const UPDATED = "November 26, 2026";
+const UPDATED = "December 27, 2026";
 /** The company behind GridIronVault, exactly as filed with the Tennessee Secretary of State. */
 const COMPANY = "Vaultline Sports LLC";
 
@@ -111,6 +111,16 @@ export function Privacy() {
           browser sends Do Not Track or Global Privacy Control, nothing is sent.
         </li>
         <li>
+          <b>Product analytics:</b> to see which screens and buttons help coaches and which get in the way, we use HeyCatch.
+          It records the pages you open and the buttons and links you press, the page address (without anything after a #
+          and with a team or family link's code hidden), the site or campaign link you came from, your browser, device and
+          screen, and your IP address, which it turns into a rough location (country and city). It keeps a random code in a
+          cookie and in local storage in your browser to tell visits apart, and once you sign in it adds your account's
+          internal id, never your name or email. Buttons you press on screens that list people (a roster, a Front Office,
+          assignments, a team link, a family sign-up, your account) are not recorded. This is separate from the visit count
+          above. If your browser sends Do Not Track or Global Privacy Control, nothing is sent and nothing is stored.
+        </li>
+        <li>
           <b>Sign-up record:</b> when you delete your account we keep your email, sign-up date and a one-way fingerprint of
           your email (not your plays), so one person can't open an endless run of free trials. If your account had a mobile
           number from before November 22, 2026, we also keep a one-way fingerprint of it, not the number, so we can spot one
@@ -127,6 +137,11 @@ export function Privacy() {
           <b>Thank-you email:</b> at the same moment we send you one email thanking you for joining and asking you to reply
           with any problems or ideas. It is sent once per account, uses only your name and email address, and your reply
           goes to our support inbox.
+        </li>
+        <li>
+          <b>Trial reminders:</b> if you're on the free Head Coach trial, we email you twice before it ends, a few days
+          before and on its last day, and once the day after it ends, at the address on your account, to say when it ends
+          and what happens next. Nothing else about you goes in them, and they stop once you pick a plan.
         </li>
         <li>
           <b>Your work:</b> plays, playbooks and Call Sheets you save to your account, and while you're signed in your own drills, starred drills and practice script.
@@ -168,8 +183,11 @@ export function Privacy() {
           <b>Netlify</b> hosts the site and stores accounts, plays, team information and feedback.
         </li>
         <li>
-          <b>Resend</b> delivers the emails GridIronVault sends itself: the new-account notice to our team, the thank-you email to a new coach and, when a team's
-          coaches use it, team announcements to families.
+          <b>Resend</b> delivers the emails GridIronVault sends itself: the new-account notice to our team, the thank-you
+          email and the trial reminders to you and, when a team's coaches use it, team announcements to families.
+        </li>
+        <li>
+          <b>HeyCatch</b> measures how coaches use the site (the product analytics item above).
         </li>
         <li>
           <b>Twilio</b> sends team texts.
@@ -327,6 +345,11 @@ export function Terms() {
         <li>
           Monthly and yearly plans renew until you cancel. Cancel any time from Your account; you keep the plan until the
           end of the period you paid for. A Season Pass is paid once and does not renew.
+        </li>
+        <li>
+          Picking a plan during the free trial keeps the days left. A monthly or yearly plan takes your card at Checkout and
+          first charges it when the trial ends (or two days after you pick it, if the trial ends sooner than that); cancel
+          before then and nothing is charged. A Season Pass is paid at Checkout and its four months start when the trial ends.
         </li>
       </ul>
 

@@ -1,4 +1,4 @@
-import { MORE_TILES, ROUTE_TILES } from "../lib/routeLibrary";
+import { MARK_TILES, MORE_TILES, ROUTE_TILES } from "../lib/routeLibrary";
 import type { Tile } from "../lib/routeLibrary";
 
 const GAME_KEY = "grid1ronvault.formationLib.v1";
@@ -24,7 +24,7 @@ function TileButton({ tile, onPick, armed }: { tile: Tile; onPick: (t: Tile) => 
   return (
     <button
       type="button"
-      className={`rl-tile${armed ? " is-on" : ""}`}
+      className={`rl-tile${armed ? " is-on" : ""}${tile.kind === "mark" ? " is-mark" : ""}`}
       aria-pressed={armed}
       draggable
       onDragStart={(e) => e.dataTransfer.setData("text/grid1ronvault-route", tile.id)}
@@ -68,6 +68,15 @@ export function RouteLibrary({ onPick, armed }: { onPick: (tile: Tile) => void; 
           <TileButton key={t.id} tile={t} onPick={onPick} armed={armed === t.id} />
         ))}
       </div>
+      <span className="fl-label">Marks · quarterback</span>
+      <div className="rl-grid">
+        {MARK_TILES.map((t) => (
+          <TileButton key={t.id} tile={t} onPick={onPick} armed={armed === t.id} />
+        ))}
+      </div>
+      <p className="dz-note">
+        Marks are drawings for teaching and print: they stay where you put them. Read numbers go at the end of a receiver's route, and the drops and rollouts are the quarterback's own route.
+      </p>
       <p className="dz-note">
         Quickest: click a player on the field and pick his route. Here, click a tile, then a player or the field to place it. Or pick players first, or drag a tile onto one. To repeat a route, right-click it and copy and paste.
         {blocking ? "" : " Block shows when the Formation library is set to 11-man — flag leagues don't block."}

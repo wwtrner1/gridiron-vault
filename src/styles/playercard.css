@@ -1,0 +1,66 @@
+/* Player card. Everything inside is in em, so one font-size scales it: the profile dialog, a phone, or paper. */
+.pc {
+  --pc-a: #0b1524; --pc-b: #16c8e8; --pc-ink: #fff; --pc-b-ink: #0b1524;
+  box-sizing: border-box; width: 20em; max-width: 100%; display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 1em; background: #fff; color: #0b1524; font-size: 13px; line-height: 1.2;
+  border: .15em solid var(--pc-a); box-shadow: 0 .4em 1.2em rgba(11, 21, 36, .22);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid;
+}
+.pc-top { display: flex; align-items: center; gap: .6em; padding: .6em .9em; background: var(--pc-a); color: var(--pc-ink); }
+.pc-logo { width: 1.9em; height: 1.9em; object-fit: contain; flex: none; }
+.pc-team { flex: 1; min-width: 0; font-family: var(--display); font-size: 1.15em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-status { padding: .15em .6em; border-radius: 999px; background: var(--pc-b); color: var(--pc-b-ink); font-size: .75em; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.pc-photo { position: relative; height: 17em; background: linear-gradient(160deg, var(--pc-b), var(--pc-a)); display: grid; place-items: center; overflow: hidden; }
+.pc-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; }
+.pc-photo > span { font-family: var(--display); font-size: 6em; font-weight: 700; color: var(--pc-ink); opacity: .55; }
+.pc-num { position: absolute; left: .45em; bottom: .1em; font-family: var(--display); font-size: 4.6em; line-height: 1; font-weight: 800; color: #fff; text-shadow: 0 .04em .12em rgba(0, 0, 0, .65), 0 0 .02em rgba(0, 0, 0, .8); }
+.pc-num i { font-style: normal; font-size: .45em; vertical-align: .85em; margin-right: .05em; opacity: .9; }
+.pc-starter { position: absolute; top: .7em; right: -2.4em; width: 9em; padding: .25em 0; transform: rotate(40deg); background: var(--pc-b); color: var(--pc-b-ink); font-style: normal; font-size: .8em; font-weight: 800; letter-spacing: .12em; text-align: center; text-transform: uppercase; box-shadow: 0 .1em .4em rgba(0, 0, 0, .35); }
+.pc-name { display: grid; margin: 0; padding: .6em .9em 0; line-height: 1.05; }
+.pc-name span { font-size: .95em; font-weight: 600; color: #4a5d73; text-transform: uppercase; letter-spacing: .08em; }
+.pc-name b { font-family: var(--display); font-size: 2.1em; font-weight: 800; text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere; }
+.pc-pos { margin: .2em 0 0; padding: 0 .9em; font-family: var(--mono); font-size: 1em; font-weight: 600; color: var(--pc-a); }
+.pc-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: .7em 0 0; border-top: .1em solid #d5dee7; }
+.pc-facts div { padding: .5em .4em .7em; text-align: center; }
+.pc-facts div + div { border-left: .1em solid #d5dee7; }
+.pc-facts dt { font-size: .7em; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #5d7287; }
+.pc-facts dd { margin: .1em 0 0; font-family: var(--display); font-size: 1.4em; font-weight: 700; }
+
+/* The profile dialog: the live card beside the form. */
+.pcd { display: grid; grid-template-columns: minmax(0, 270px) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.pcd-main { min-width: 0; }
+.pcd-main > h4:first-child { margin-top: 0; }
+.pcd-side { position: sticky; top: 0; display: grid; gap: 10px; justify-items: center; }
+.pcd-side .pc { font-size: 13.5px; }
+.pcd-drop { position: relative; width: 100%; display: grid; justify-items: center; border-radius: 1.2em; }
+.pcd-drop.is-over { outline: 3px dashed var(--cyan); outline-offset: 4px; }
+.pcd-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.pcd-hint { margin: 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+.pcd-side .check { justify-self: start; }
+@media (max-width: 760px) {
+  .pcd { grid-template-columns: 1fr; }
+  .pcd-side { position: static; }
+  .pcd-side { width: 100%; }
+  .pcd-side .pc { font-size: 11.5px; }
+  .pcd-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); width: 100%; }
+  .pcd-tools .btn, .pcrop-row input { min-height: 40px; justify-content: center; }
+}
+
+/* Framing a picture. */
+.pcrop { display: grid; gap: 10px; width: 100%; }
+.pcrop-frame { position: relative; width: 100%; max-width: 250px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #e8eef4; box-shadow: 0 0 0 2px var(--ink); touch-action: none; cursor: grab; }
+.pcrop-frame:active { cursor: grabbing; }
+.pcrop-frame canvas { display: block; width: 100%; height: 100%; }
+.pcrop-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--muted); }
+.pcrop-row { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.pcrop-row input { width: 100%; }
+.pcrop-hint { margin: 0; font-size: 12.5px; }
+
+/* On paper: four cards to a letter page, nothing else. */
+.pc-sheet { display: none; }
+@media print {
+  .is-print-cards > *:not(.pc-sheet) { display: none !important; }
+  html:has(.is-print-cards) .myteam-teams { display: none !important; }
+  .pc-sheet { display: grid; grid-template-columns: repeat(2, 3.4in); gap: .2in; justify-content: center; align-content: start; }
+  .pc-sheet .pc { font-size: .17in; box-shadow: none; }
+}

@@ -42,7 +42,7 @@ import { blockFromMenu, clearJob, clearSets, defaultDir, jobFromMenu, pressureFr
 import type { Gold } from "../lib/pressures";
 import { JobMenu, LineBlockMenu, ManArmMenu, MadeBar, SkillBlockMenu } from "../components/QuickSetMenus";
 import { applyFormat, formatStore, usePlayFormat } from "../lib/playFormat";
-import { applyTile, exchangeLine, MORE_TILES, FIVE_SET, OUR_TREE, placeTile, playerAt, ROUTE_TILES, type Tile } from "../lib/routeLibrary";
+import { applyTile, exchangeLine, MARK_TILES, MORE_TILES, FIVE_SET, OUR_TREE, placeTile, playerAt, ROUTE_TILES, type Tile } from "../lib/routeLibrary";
 import { copyNodes, hasClipboard, pasteNodes } from "../lib/clipboard";
 import { DefenseLibrary } from "../components/DefenseLibrary";
 import { GriddyComposer } from "../components/GriddyPanel";
@@ -119,6 +119,7 @@ import { loadWork, rememberWork, workTabs } from "../lib/workTabs";
 import { WorkTabs } from "../components/WorkTabs";
 import { letterColor } from "../lib/colors";
 import "../styles/designer.css";
+import { SCREEN_NAMES, useRecentScreens, wantMemory } from "../lib/screenMemory";
 
 // PDF, PNG and PowerPoint code (jsPDF, svg2pdf, pptxgenjs and the print renderer) downloads when the coach opens Export.
 const ExportDialog = lazyPage(() => import("../components/ExportDialog"), "ExportDialog");
@@ -126,6 +127,14 @@ const FilmRoom = lazyPage(() => import("../components/FilmRoom"), "FilmRoom");
 const PlayPreview = lazyPage(() => import("../components/PlayPreview"), "PlayPreview");
 const PlayVideo = lazyPage(() => import("../components/PlayVideo"), "PlayVideo");
 const Field3D = lazyPage(() => import("../components/Field3D"), "Field3D");
+// The starter plays (both games' drawings) download when the coach opens them in the Playbooks section.
+const PlayLibrary = lazyPage(() => import("../components/PlayLibrary"), "PlayLibrary");
+
+/**
+ * What the Playbooks section shows, for this visit: the coach's own folders or the starter plays.
+ * Until the coach picks one, an empty Vault opens on the starter plays and a Vault with plays on its folders.
+ */
+let playsViewPick: "books" | "starters" | null = null;
 
 const blankMeta: PlayMeta = {
   name: "",
@@ -256,6 +265,7 @@ export function Builder() {
   const { account, status: authStatus } = useAuth();
   const tier = useTier();
   const plays = useStore((s) => s.plays);
+  const recentList = useRecentScreens();
   const playbooks = useStore((s) => s.playbooks);
   const sheets = useStore((s) => s.sheets);
   const [params] = useSearchParams();
@@ -275,8 +285,9 @@ export function Builder() {
   const askSetup = () => {
     // Unsaved changes to a new play come first: the setup would start over on top of them.
     if (liveId || draftFor(null)) return null;
-    const state = location.state as { skipSetup?: boolean; setup?: boolean } | null;
-    const ask = state?.setup || (!state?.skipSetup && setupWanted());
+    const state = location.state as { skipSetup?: boolean; setup?: boolean; welcome?: boolean } | null;
+    // A coach who just made their account always gets the setup: it is how their first play starts.
+    const ask = state?.setup || state?.welcome || (!state?.skipSetup && setupWanted());
     return ask ? lastChoice(params.get("book"), playbooks) : null;
   };
   const [setup, setSetup] = useState<SetupChoice | null>(() => (id ? null : askSetup()));
@@ -1482,6 +1493,42 @@ export function Builder() {
     (t) => t.id === "style" || Object.entries(RAIL_GROUPS).some(([g, tab]) => tab === t.id && !prefs.hiddenGroups.includes(g as keyof typeof RAIL_GROUPS)),
   );
   const railTab: RailTab | null = tabs.some((t) => t.id === railTabNow) ? railTabNow : null;
+  // Opening Playbooks brings its heading to the top of the tools panel. The plays are the point of that
+  // section, and under the quick tools and the other headings they would start below the fold.
+  useEffect(() => {
+    if (railTab !== "plays") return;
+    const head = document.getElementById("dz-tab-plays");
+    const panel = document.getElementById("dz-tabpanel-plays");
+    const rail = head?.closest<HTMLElement>(".builder-rail");
+    if (!head || !panel || !rail) return;
+    const align = () => {
+      const headTop = () => head.getBoundingClientRect().top;
+      rail.scrollTop += headTop() - rail.getBoundingClientRect().top;
+      // What is pinned to the top of the panel (the modes row; the sheet's own head on a phone) now sits where it
+      // stays, so the heading goes just under it instead of behind it.
+      let under = rail.getBoundingClientRect().top;
+      for (const part of Array.from(rail.children)) {
+        if (part.contains(head)) break;
+        if (getComputedStyle(part).position === "sticky") under = Math.max(under, part.getBoundingClientRect().bottom);
+      }
+      rail.scrollTop += headTop() - under - 8;
+    };
+    align();
+    if (typeof ResizeObserver === "undefined") return;
+    // The starter list arrives a moment later and makes the panel taller: line it up again, until the coach scrolls.
+    const watch = new ResizeObserver(align);
+    watch.observe(panel);
+    const stop = () => watch.disconnect();
+    rail.addEventListener("wheel", stop, { passive: true });
+    rail.addEventListener("touchmove", stop, { passive: true });
+    const timer = window.setTimeout(stop, 1500);
+    return () => {
+      stop();
+      window.clearTimeout(timer);
+      rail.removeEventListener("wheel", stop);
+      rail.removeEventListener("touchmove", stop);
+    };
+  }, [railTab]);
   const toolButton = (t: (typeof LINE_TOOLS)[number]) => {
     const locked = !gateTool(tier, t.id).ok;
     return (
@@ -1948,6 +1995,47 @@ export function Builder() {
     if (saving) return;
     await leaveTo(href);
   };
+  const [playsPick, setPlaysPick] = useState(playsViewPick);
+  const playsView = playsPick ?? (plays.length ? "books" : "starters");
+  const pickPlaysView = (view: "books" | "starters") => {
+    playsViewPick = view;
+    setPlaysPick(view);
+  };
+  /**
+   * The Playbooks section's starter plays (Wes, 2026-12-18): a copy of the starter becomes the coach's own play
+   * and opens here, filed in the playbook the coach is working in (?book=). The open play's changes are saved
+   * first. With an unnamed play on the field the leave box decides, so the copy is only made once the coach
+   * leaves (`arriving`), and Stay leaves the Vault as it was.
+   */
+  const arriving = useRef<(() => void) | null>(null);
+  const openStarter = async (copy: StoredPlay) => {
+    if (saving) return;
+    const gate = gateSave(tier, plays.length);
+    if (!gate.ok) {
+      toast(gate.reason, true);
+      return;
+    }
+    const book = playbooks.find((b) => b.id === params.get("book"));
+    const href = `/build/${copy.id}${book ? `?book=${book.id}` : ""}`;
+    const file = () => {
+      store.upsertPlay(copy);
+      const filed = book && fileNewPlay(copy.id, { id: book.id });
+      toast(`Opened your copy of ${copy.name}${filed ? `, filed in ${filed.name}` : ""}. Change anything you like.`);
+    };
+    if (dirty && meta.name.trim()) {
+      if (!(await save())) return;
+      file();
+      go(href);
+      return;
+    }
+    if (dirty) {
+      arriving.current = file;
+      navigate(href);
+      return;
+    }
+    file();
+    navigate(href);
+  };
 
   // Vs defense: a saved defense (or any play) faded under this one.
   const overlayKey = existing?.id ?? "draft";
@@ -2368,7 +2456,9 @@ export function Builder() {
     setStatus(
       isExchange(tile)
         ? `${tile.label} loaded. Click the field to drop it there, or click the player with the ball and then who gets it.`
-        : `${tile.label} loaded. Click a player to give it to him, or click the field to drop it there.`,
+        : tile.hint
+          ? `${tile.label} loaded. ${tile.hint}`
+          : `${tile.label} loaded. Click a player to give it to him, or click the field to drop it there.`,
     );
   };
   const stampTile = (at: Point, playerId: string | null) => {
@@ -2420,7 +2510,7 @@ export function Builder() {
     e.preventDefault();
     const tileId = e.dataTransfer.getData("text/grid1ronvault-route");
     if (tileId) {
-      const tile = [...ROUTE_TILES, ...OUR_TREE, ...FIVE_SET, ...MORE_TILES].find((t) => t.id === tileId);
+      const tile = [...ROUTE_TILES, ...OUR_TREE, ...FIVE_SET, ...MORE_TILES, ...MARK_TILES].find((t) => t.id === tileId);
       const svg = (e.currentTarget as HTMLElement).querySelector("svg");
       if (!tile || !svg) return;
       const r = svg.getBoundingClientRect();
@@ -2589,8 +2679,22 @@ export function Builder() {
             )}
 
             {railTab === "plays" && (
-              <RailGroup id="plays" title="Your playbooks">
-                <PlaybookTree idPrefix="dz-tree" activePlayId={existing?.id ?? null} activeBookId={params.get("book")} onOpen={openFromTree} quietTitle />
+              <RailGroup id="plays" title={playsView === "books" ? "Your playbooks" : "Starter plays"}>
+                <div className="seg seg-sm dz-plays-view" role="group" aria-label="Show">
+                  <button type="button" className={playsView === "books" ? "is-on" : ""} aria-pressed={playsView === "books"} onClick={() => pickPlaysView("books")}>
+                    Your playbooks
+                  </button>
+                  <button type="button" className={playsView === "starters" ? "is-on" : ""} aria-pressed={playsView === "starters"} onClick={() => pickPlaysView("starters")}>
+                    Starter plays
+                  </button>
+                </div>
+                {playsView === "books" ? (
+                  <PlaybookTree idPrefix="dz-tree" activePlayId={existing?.id ?? null} activeBookId={params.get("book")} onOpen={openFromTree} quietTitle />
+                ) : (
+                  <Suspense fallback={<p className="dz-note">Loading the starter plays…</p>}>
+                    <PlayLibrary busy={saving} onOpen={openStarter} onShowBooks={() => pickPlaysView("books")} />
+                  </Suspense>
+                )}
               </RailGroup>
             )}
             {railTab === "style" && (
@@ -2727,16 +2831,35 @@ export function Builder() {
     </>
   );
 
+  // Screens visited this visit come first, each back to where it was left; the work tabs and
+  // the plain links that one of them already covers are left out.
+  const visited = recentList.filter((r) => r.key !== "/build");
+  const visitedKeys = new Set(visited.map((r) => r.key));
+  const TAB_SCREEN: Record<string, string> = { playbook: "/playbooks", wristbands: "/wristbands", sheet: "/grid" };
   const gotoItems = (
     <>
+      {visited.map((r) => (
+        <button
+          key={r.key}
+          type="button"
+          className="is-recent"
+          aria-label={`Back to ${SCREEN_NAMES[r.key]}, where you left it`}
+          onClick={() => {
+            wantMemory(r.key);
+            void openFromTree(r.path);
+          }}
+        >
+          ↩ {SCREEN_NAMES[r.key]}
+        </button>
+      ))}
       {workTabs(loadWork(), playbooks, sheets, new Set(plays.map((p) => p.id)))
-        .filter((t) => t.id !== "designer")
+        .filter((t) => t.id !== "designer" && !visitedKeys.has(TAB_SCREEN[t.id] ?? ""))
         .map((t) => (
           <button key={t.id} type="button" className="is-tabs-dup" onClick={() => void openFromTree(t.href)}>
             {t.label}
           </button>
         ))}
-      {GO_TO.map((g) => (
+      {GO_TO.filter((g) => !visitedKeys.has(g.to)).map((g) => (
         <button key={g.to} type="button" onClick={() => void openFromTree(g.to)} data-tour="dz-more-goto">
           {g.icon && <Icon name={g.icon} size={15} />} {g.label}
         </button>
@@ -3194,18 +3317,27 @@ export function Builder() {
                 if (!(await save({ name, leaving }))) return;
                 setAskName(false);
                 if (askNew) startNew();
-                else if (leaving) leaveBlock.proceed?.();
+                else if (leaving) {
+                  arriving.current?.();
+                  arriving.current = null;
+                  leaveBlock.proceed?.();
+                }
               }}
               onLeave={() => {
                 clearDraft(); // the coach chose to drop these changes, so don't offer them back later
                 setDirty(false);
                 setAskName(false);
                 if (askNew) startNew();
-                else leaveBlock.proceed?.();
+                else {
+                  arriving.current?.();
+                  arriving.current = null;
+                  leaveBlock.proceed?.();
+                }
               }}
               onStay={() => {
                 setAskName(false);
                 setAskNew(false);
+                arriving.current = null;
                 leaveBlock.reset?.();
               }}
             />
@@ -3679,6 +3811,7 @@ export function Builder() {
           books={playbooks}
           tokens={offense}
           onStart={startSetup}
+          welcome={(location.state as { welcome?: boolean } | null)?.welcome === true}
           onSkip={() => {
             setSetupOn(setupWanted());
             setSetup(null);

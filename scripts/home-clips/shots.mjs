@@ -100,7 +100,7 @@ page.on("dialog", (d) => d.accept().catch(() => undefined));
 
 // The Vault first, so the Ready-to-Go playbook and its plays are on every screen.
 await page.goto(`${BASE}/vault`);
-const ready = page.getByRole("button", { name: /^Add all \d+/ });
+const ready = page.locator(".vault-ready").getByRole("button", { name: /^Add all \d+/ }); // the 5-on-5 one, not the 11-man card above it
 await ready.first().waitFor({ timeout: 20000 });
 await ready.first().click();
 await page.locator(".play-card").first().waitFor({ timeout: 20000 });

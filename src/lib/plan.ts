@@ -43,7 +43,7 @@ export type Tier = {
   assistantCalls: number;
   /** Every starter play, or only the SAMPLE_STARTERS handful. */
   allStarters: boolean;
-  /** The 24-play Ready-to-Go playbook. */
+  /** The Ready-to-Go playbooks (50-play 11-man, 24-play 5v5). */
   readyBook: boolean;
   /** Plays in one export or print run (PDF, images, slides). */
   exportPlays: number;
@@ -158,7 +158,7 @@ export const TIERS: Record<TierId, Tier> = {
     ...OPEN,
     perks: [
       "400 plays in your Vault",
-      "All 56 starter plays and the Ready-to-Go playbook",
+      "All 106 starter plays and both Ready-to-Go playbooks",
       "Every drawing tool and mode",
       "Clean 300-DPI export and print",
       "Wristband sheets at 6, 8 or 10 per card",
@@ -241,6 +241,16 @@ export const TRIAL_WORDS = {
   cta: `Start your ${TRIAL_DAYS}-day trial`,
 };
 
+/**
+ * A coach who picks a plan during the trial keeps the days left: Stripe starts the subscription on a free trial that
+ * ends with ours, and the first charge comes then. Stripe's Checkout needs that date at least 48 hours away, so in the
+ * trial's last two days the first charge moves out to just past that (the coach gets a day or two more, never fewer).
+ * Server (netlify/billing/stripe.ts), Pricing and the trial reminder emails all read the date from here.
+ */
+export const LOCK_IN_MIN_HOURS = 49;
+export const firstChargeAt = (trialEndsAt: Date, now: Date = new Date()): Date =>
+  new Date(Math.max(trialEndsAt.getTime(), now.getTime() + LOCK_IN_MIN_HOURS * 3_600_000));
+
 /** Where the trial buttons go: the sign-in screen on its Create account tab. */
 export const CREATE_ACCOUNT_PATH = "/signin?tab=up";
 
@@ -294,7 +304,7 @@ export function gateReadyBook(tier: Tier): Gate {
   if (tier.readyBook) return { ok: true };
   return {
     ok: false,
-    reason: `The Ready-to-Go playbook comes with Head Coach. ${tier.name} keeps the five sample starter plays and everything you draw yourself.`,
+    reason: `The Ready-to-Go playbooks come with Head Coach. ${tier.name} keeps the five sample starter plays and everything you draw yourself.`,
     cta: "See plans",
   };
 }

@@ -9,6 +9,11 @@
  * can't come back from a stale copy); add ?recarry=1 to send it again.
  * Keep the packing block in step with old-address/move.js.
  */
+// Tells the stylesheet that scripts run here, so the plain copy the page-metadata edge
+// function puts inside #root for search engines (src/lib/crawlPages.ts) stays hidden
+// until React replaces it. A browser with scripts off still reads that copy.
+document.documentElement.classList.add("js");
+
 (function () {
   if (location.hostname !== "gridiron-vault.netlify.app") return;
   // main.tsx checks this so the app doesn't start on the old address while the data is packed.

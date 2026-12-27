@@ -57,6 +57,8 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/guides")) return;
   // Same for the /partners page.
   if (url.pathname.startsWith("/partners")) return;
+  // The blog is rendered by a function on every visit (HeyCatch articles), so it is never the app shell either.
+  if (url.pathname === "/blog" || url.pathname.startsWith("/blog/")) return;
 
   if (req.mode === "navigate") {
     event.respondWith(

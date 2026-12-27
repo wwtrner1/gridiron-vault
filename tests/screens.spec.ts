@@ -12,6 +12,7 @@ const SCREENS: [string, RegExp][] = [
   ["/account", /Your account/],
   ["/signin", /Sign in/],
   ["/help", /Help/],
+  ["/about", /About/],
   ["/wristbands", /Wristbands/],
   ["/language", /Playbook language/],
   ["/upload", /Upload plays/],

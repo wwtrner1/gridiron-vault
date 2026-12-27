@@ -1,6 +1,7 @@
 import { unitsPerYard } from "./field";
 import { toWorld } from "./geometry";
 import { linesOf } from "./assignments";
+import { isQbMove } from "./markStamps";
 import { upright } from "./pov";
 import { blockOf } from "./quickBlocks";
 import type { PathNode, PlayerNode, Point, Scene } from "./types";
@@ -105,7 +106,8 @@ export function routeSummary(drawn: Scene): string {
   const players = scene.nodes.filter((n): n is PlayerNode => n.kind === "player" && !n.hidden && !n.ghostOf && n.side === "offense" && !!n.label.trim());
   const parts: string[] = [];
   for (const p of players) {
-    const mine = linesOf(scene, p).filter((l) => l.points.length > 1);
+    // A quarterback's drop or rollout stamp is his footwork, not a route to name the play by.
+    const mine = linesOf(scene, p).filter((l) => l.points.length > 1 && !isQbMove(l));
     if (!mine.length) continue;
     const sign: 1 | -1 = p.y >= scene.losY ? 1 : -1;
     const r = routeWord(scene, p, mine[0], sign);

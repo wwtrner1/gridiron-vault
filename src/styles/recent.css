@@ -1,0 +1,124 @@
+/* Recent screens: tabs for where the coach has been this visit. */
+.rs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 20px;
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+  /* Under the top bar while the page scrolls, so a chip is always one tap away. */
+  position: sticky;
+  top: var(--topbar-h, 60px);
+  z-index: 28;
+}
+/* The light work tabs (Playbooks, Wristbands, Call Sheet) are sticky too: sit under them. */
+.worktabs.is-light + .rs {
+  top: calc(var(--topbar-h, 60px) + 44px);
+}
+.rs-label {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.rs ul {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.rs ul::-webkit-scrollbar {
+  display: none;
+}
+.rs li {
+  flex: none;
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.rs li.is-here {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.rs-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  font: 600 13px/1.2 var(--body);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.rs li.is-here .rs-chip {
+  color: #fff;
+}
+.rs a.rs-chip:hover {
+  background: var(--cyan-soft);
+}
+.rs-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  border: 0;
+  border-left: 1px solid var(--border-2);
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.rs-x:hover {
+  background: var(--red-bg);
+  color: var(--red-fg);
+}
+.rs a:focus-visible,
+.rs button:focus-visible {
+  outline: 2px solid var(--cyan-2);
+  outline-offset: -2px;
+}
+@media (max-width: 640px) {
+  .rs {
+    padding: 4px 10px;
+    gap: 8px;
+  }
+  .rs-label {
+    display: none;
+  }
+}
+/* Fingers: a 44 px target for each chip and its ×. */
+@media (pointer: coarse) {
+  .rs li {
+    min-height: 44px;
+  }
+  .rs-chip {
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  .rs-x {
+    width: 40px;
+    font-size: 20px;
+  }
+}
+@media print {
+  .rs {
+    display: none !important;
+  }
+}
+/* Phones: the work tabs stop being sticky, so the bar sits straight under the top bar. */
+@media (max-width: 480px) {
+  .worktabs.is-light + .rs {
+    top: var(--topbar-h, 60px);
+  }
+}

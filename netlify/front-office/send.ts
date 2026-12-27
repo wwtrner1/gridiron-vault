@@ -53,7 +53,7 @@ export async function sendNotice(opts: {
   text: string;
   /** An HTML version beside the plain text (the welcome email); mail apps that can't show HTML use the text. */
   html?: string;
-  /** Where a reply goes when it shouldn't go to `from` (the welcome email's replies go to the support inbox). */
+  /** Where a reply goes when it shouldn't go to `from` (the welcome email and trial reminders: the support inbox). */
   replyTo?: string;
   idempotencyKey?: string;
   timeoutMs?: number;

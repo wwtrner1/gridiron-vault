@@ -93,7 +93,7 @@ test("the panel's Players, Sets, Layers and Routes sections build a play on a bl
   // Routes: a tile goes to the picked player; with nobody picked it loads and the next click gives it.
   await railSection(page, "routes");
   const tiles = page.locator(".rl-tile");
-  await expect(tiles).toHaveCount(20);
+  await expect(tiles).toHaveCount(31);
   await expect(tiles.nth(11)).toHaveAttribute("aria-label", "Corner, 12 yds");
   await expect(tiles.nth(11)).toContainText("12 yds");
   await expect(page.getByRole("button", { name: "5v5 set" })).toHaveCount(0);

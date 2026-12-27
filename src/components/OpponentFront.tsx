@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { COVERAGES, FLAG_LOOKS, FRONTS, type Coverage, type Front } from "../lib/defense";
-import { FORMATION_NAMES, GAME_TYPES, type GameType } from "../lib/formations";
+import { formationsFor, GAME_TYPES, type GameType } from "../lib/formations";
 import { lookValue, parseLook } from "../lib/overlay";
 
 export type OpponentChoices = {
@@ -32,7 +32,13 @@ export function OpponentFront({ value, showing, defenses, rest, onPick, flag, de
   const [side, setSide] = useState<"offense" | "defense">(look?.kind === "offense" || (!look && defensePlay) ? "defense" : "offense");
   const [game, setGame] = useState<GameType>(look?.kind === "offense" ? look.game : flag ? "5v5" : "11");
   const [formation, setFormation] = useState(look?.kind === "offense" ? look.formation : "Doubles");
-  const pickOffense = (g: GameType, f: string) => (setGame(g), setFormation(f), onPick(lookValue({ kind: "offense", game: g, formation: f })));
+  // An 11-man set isn't drawn for the smaller games, so a change of game falls back to a set every game has.
+  const pickOffense = (g: GameType, picked: string) => {
+    const f = formationsFor(g).includes(picked) ? picked : "Doubles";
+    setGame(g);
+    setFormation(f);
+    onPick(lookValue({ kind: "offense", game: g, formation: f }));
+  };
   const [front, setFront] = useState<Front>(look?.kind === "front" ? look.front : "4-3");
   const [coverage, setCoverage] = useState<Coverage>(look?.kind === "front" ? look.coverage : "Cover 3");
   const saved = value && !look ? value : "";
@@ -62,7 +68,7 @@ export function OpponentFront({ value, showing, defenses, rest, onPick, flag, de
           <label className="field" style={{ flex: 1, marginBottom: 0 }}>
             <span>Their formation</span>
             <select className="select" value={formation} onChange={(e) => pickOffense(game, e.target.value)}>
-              {FORMATION_NAMES.map((f) => (
+              {formationsFor(game).map((f) => (
                 <option key={f} value={f}>
                   {f}
                 </option>

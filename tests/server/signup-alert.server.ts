@@ -321,7 +321,7 @@ describe("Thank-you email to the new coach", () => {
     assert.equal(mail.body.subject, "Thanks for joining GridIronVault");
     assert.match(mail.body.text, /^Hi Ty,\n/);
     assert.match(mail.body.text, /please reply to this email/);
-    assert.match(mail.body.text, /\nWes\n/);
+    assert.match(mail.body.text, /\nGriddy\nYour coaching assistant at GridIronVault\n/);
     assert.ok(mail.body.html?.includes("Hi Ty,"));
   });
 
@@ -353,12 +353,12 @@ describe("Thank-you email to the new coach", () => {
 
     sent = [];
     delete process.env.WELCOME_EMAIL;
-    process.env.WELCOME_EMAIL_FROM = "Wes at GridIronVault <wes@example.com>";
-    process.env.WELCOME_REPLY_TO = "wes@example.com";
+    process.env.WELCOME_EMAIL_FROM = "Griddy at GridIronVault <griddy@example.com>";
+    process.env.WELCOME_REPLY_TO = "replies@example.com";
     await newCoach();
     await call("me");
-    assert.equal(welcomes()[0].body.from, "Wes at GridIronVault <wes@example.com>");
-    assert.equal(welcomes()[0].body.reply_to, "wes@example.com");
+    assert.equal(welcomes()[0].body.from, "Griddy at GridIronVault <griddy@example.com>");
+    assert.equal(welcomes()[0].body.reply_to, "replies@example.com");
   });
 
   test("off until Resend is set up, and a refusing Resend never fails the sign-up", async () => {
@@ -374,6 +374,16 @@ describe("Thank-you email to the new coach", () => {
     assert.equal(me.status, 200);
     assert.equal(me.data.plan, "trial");
     assert.equal(welcomes().length, 1, "tried once");
+  });
+
+  test("it is signed by Griddy in both versions, names no person and doesn't say Griddy reads the replies", () => {
+    const { subject, text, html } = composeWelcomeEmail({ id: "u1", email: "x@example.com", name: "Ty Porter" });
+    for (const words of [text, html]) {
+      assert.match(words, /Griddy/);
+      assert.match(words, /Your coaching assistant at GridIronVault/);
+      assert.match(words, /A coach reads every reply\./);
+    }
+    for (const words of [subject, text, html]) assert.doesNotMatch(words, /\bWes\b|\bI read\b|\blet me know\b/i);
   });
 
   test("the greeting uses a real first name, else Coach, and the name can't inject anything", () => {

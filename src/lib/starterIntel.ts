@@ -1,5 +1,6 @@
 import { checkAll, wins } from "./coverage";
 import { starterScene, type StarterSpec } from "./starters";
+import { STARTERS_11 } from "./starters11";
 
 /**
  * Coaching copy for the starter plays: why each one works, and what it is
@@ -92,6 +93,13 @@ const BEST_WORDS: Record<number, string> = {
   55: "Deep shots and two-minute drills.",
   56: "Four verticals and obvious passing downs.",
 };
+
+/* The 11-man plays carry their coaching copy beside their drawing. */
+for (const spec of STARTERS_11) {
+  if (!spec.eleven) continue;
+  WHY_IT_WORKS[spec.n] = spec.eleven.why;
+  if (spec.eleven.best) BEST_WORDS[spec.n] = spec.eleven.best;
+}
 
 /** The looks a starter beats in the Coverage check, or words for runs and defenses. */
 export function bestAgainst(spec: StarterSpec): { looks: string[]; words: string | null; format: string | null } {

@@ -1,5 +1,7 @@
 import { cleanCameraPick } from "./film3d";
 import type { CameraPick } from "./film3d";
+import { DEFAULT_PACE, isPace } from "./pace";
+import type { PaceId } from "./pace";
 
 /**
  * Team branding data: the type, the checks and the color helpers, with no
@@ -26,6 +28,8 @@ export type TeamBrand = {
   filmView?: FilmView;
   /** The 3D camera the coach last chose (which one, from which end, whether it goes with the ball), so 3D opens that way on every device. */
   filmCam?: CameraPick;
+  /** How fast Run play moves a player (yards a second, by level); only a pace other than the default is stored. */
+  runPace?: PaceId;
   /** The coach's own color for each offense letter (Q, X, H…), learned from the last recolor in the Designer, so new players come out that way on every device. */
   letterColors?: Record<string, string>;
   /** When the coach last changed it (ISO); the newer copy wins when browsers and the account sync. */
@@ -93,6 +97,7 @@ export function cleanBrand(raw: unknown): TeamBrand {
     ...(r.filmTips === false ? { filmTips: false as const } : {}),
     ...(r.filmView === "3d" ? { filmView: "3d" as const } : {}),
     ...(cleanCameraPick(r.filmCam) ? { filmCam: cleanCameraPick(r.filmCam) } : {}),
+    ...(isPace(r.runPace) && r.runPace !== DEFAULT_PACE ? { runPace: r.runPace } : {}),
     ...cleanLetters(r.letterColors),
     name: typeof r.name === "string" ? r.name.slice(0, BRAND_NAME_MAX) : d.name,
     logo,

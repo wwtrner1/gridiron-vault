@@ -37,6 +37,21 @@
 
 # The app is a single-page React router. Every unmatched path has to reach
 # index.html so /build/:id and /vault resolve on a hard refresh.
+# The guides once had an author page named after the person who runs the site. It is gone (the site names the company,
+# never the person: the owner's rule, 2026-12-24) and its old address goes to /about, so a saved link still lands.
+[[redirects]]
+  from = "/guides/authors/*"
+  to = "/about"
+  status = 301
+
+# The guides are files, so a guide address with no file behind it is a real 404, not the app shell with a 200 (a search
+# engine reads that as a page). A guide that exists is served before any of these rules. The page-metadata edge function,
+# which answers the 404 for every other unknown address, never sees /guides.
+[[redirects]]
+  from = "/guides/*"
+  to = "/index.html"
+  status = 404
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
@@ -100,4 +115,4 @@
     X-Frame-Options = "SAMEORIGIN"
         Strict-Transport-Security = "max-age=31536000; includeSubDomains"
     Permissions-Policy = "camera=(), microphone=(self), geolocation=(), payment=()"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://www.hudl.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://www.hudl.com; connect-src 'self' https://in.heycatch.ai; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"

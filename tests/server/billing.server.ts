@@ -583,6 +583,78 @@ describe("Trial", () => {
     assert.equal(state.trialEndsAt, undefined);
   });
 
+  test("picking a plan during the trial keeps the days left: the first charge waits for the trial's end", async () => {
+    process.env.TRIAL_SIGNUPS = "on";
+    const coach = await newCoach("lockin.trial@example.com");
+    const ends = Date.parse((await me(coach)).trialEndsAt);
+    assert.equal((await checkout(coach, "solo_month")).status, 200);
+    assert.equal(Number(stripe.lastSession()!.params.subscription_data.trial_end), Math.floor(ends / 1000));
+    // A yearly plan waits too; a Season Pass is paid now (no subscription to put a trial on).
+    await checkout(coach, "solo_year");
+    assert.equal(Number(stripe.lastSession()!.params.subscription_data.trial_end), Math.floor(ends / 1000));
+    await checkout(coach, "season");
+    assert.equal(stripe.lastSession()!.params.subscription_data, undefined);
+
+    // In the trial's last two days Stripe needs the date at least 48 hours out, so the coach gets a little longer.
+    await setProfile(coach, "trial_ends_at", new Date(Date.now() + 10 * 3_600_000));
+    await checkout(coach, "solo_month");
+    const hours = (Number(stripe.lastSession()!.params.subscription_data.trial_end) * 1000 - Date.now()) / 3_600_000;
+    assert.ok(hours > 48.5 && hours <= 49, `${hours} hours`);
+
+    // Bought, it is Head Coach now on a Stripe trial, and the coach's own trial is over.
+    await setProfile(coach, "trial_ends_at", new Date(ends));
+    const { subscription } = await buy(coach, "solo_month");
+    assert.equal(stripe.subscription(subscription!.id)!.status, "trialing");
+    const state = await me(coach);
+    assert.equal(state.plan, "solo");
+    assert.equal(state.trialEndsAt, undefined);
+
+    // Not on the trial (it ran out, or never started): Checkout charges now.
+    delete process.env.TRIAL_SIGNUPS;
+    const plain = await newCoach();
+    assert.equal((await me(plain)).plan, "free");
+    await checkout(plain, "solo_month");
+    assert.equal(stripe.lastSession()!.params.subscription_data.trial_end, undefined);
+  });
+
+  test("the founding rate locked in during the trial holds a spot, and gives it back if cancelled before the first charge", async () => {
+    process.env.TRIAL_SIGNUPS = "on";
+    await client.query("delete from founding_seats");
+    const coach = await newCoach("founding.trial@example.com");
+    const { subscription } = await buy(coach, "founding");
+    assert.equal((await me(coach)).plan, "solo");
+    assert.equal((await call("GET", "billing/founding")).data.left, 49, "locking it in takes the spot");
+
+    // Cancelled before the trial ran out: never charged, so the spot opens again and the trial days come back.
+    const at = Math.floor(Date.now() / 1000);
+    stripe.setSubscription(subscription!.id, { status: "canceled", canceled_at: at, ended_at: at });
+    assert.equal((await webhook(stripe.signedEvent("customer.subscription.deleted", stripe.subscription(subscription!.id)!))).status, 200);
+    assert.equal((await call("GET", "billing/founding")).data.left, 50);
+    const back = await me(coach);
+    assert.equal(back.plan, "trial");
+    assert.ok(Date.parse(back.trialEndsAt) > Date.now());
+
+    // Charged once and cancelled later: the spot stays taken, as for any paid founding coach.
+    const paid = await newCoach("founding.paid.trial@example.com");
+    const second = await buy(paid, "founding");
+    const trialEnd = Number(stripe.subscription(second.subscription!.id)!.trial_end);
+    stripe.setSubscription(second.subscription!.id, { status: "canceled", canceled_at: trialEnd + 86_400, ended_at: trialEnd + 86_400 });
+    await webhook(stripe.signedEvent("customer.subscription.deleted", stripe.subscription(second.subscription!.id)!));
+    assert.equal((await call("GET", "billing/founding")).data.left, 49);
+    await client.query("delete from founding_seats");
+  });
+
+  test("a Season Pass bought during the trial starts when the trial ends", async () => {
+    process.env.TRIAL_SIGNUPS = "on";
+    const coach = await newCoach("season.trial@example.com");
+    const ends = new Date(Date.parse((await me(coach)).trialEndsAt));
+    await buy(coach, "season");
+    const expected = new Date(ends);
+    expected.setMonth(expected.getMonth() + 4);
+    assert.equal((await profile(coach)).plan_ends_at.getTime(), expected.getTime());
+    assert.equal((await me(coach)).plan, "solo");
+  });
+
   test("while trials are on a coach can only step down to Sideline by hand; paid plans go through Checkout", async () => {
     process.env.TRIAL_SIGNUPS = "on";
     const coach = await newCoach("stepdown@example.com");

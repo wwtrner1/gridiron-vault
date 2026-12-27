@@ -49,3 +49,54 @@ h2 { margin: 36px 0 10px; font: 700 28px/1.15 var(--display); }
 .g-steps li { position: relative; padding: 12px 0 12px 48px; counter-increment: step; }
 .g-steps li::before { content: counter(step); position: absolute; left: 0; top: 10px; width: 32px; height: 32px; border-radius: 50%; background: var(--cyan-ink); color: #fff; font-weight: 700; display: grid; place-items: center; }
 .g-steps h2 { font-size: 1.25rem; margin: 0 0 4px; line-height: 32px; }
+
+/* Breadcrumb, byline, tables and related cards (the designer, 7-on-7, youth and wristband pages) */
+.g-crumbs { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+.g-crumbs a { color: var(--cyan-ink); }
+.g-byline { margin: 0 0 18px; font-size: 14px; color: var(--muted); }
+.g-main ul { padding-left: 22px; }
+.g-main li { margin: 4px 0; }
+.g-scroll { margin: 16px 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+.g-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+.g-table th, .g-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-top: 1px solid var(--border); }
+.g-table thead th { border-top: 0; background: var(--paper); font: 700 14px/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.g-table tbody th { font-weight: 700; color: var(--ink); }
+.g-table td { color: var(--ink-3); }
+.g-card h3 { margin: 0 0 6px; font: 700 24px/1.15 var(--display); }
+.g-related { margin-top: 40px; }
+.g-related > h2 { margin-top: 0; }
+
+/* The blog (articles come from HeyCatch and are drawn by netlify/functions/blog.ts) */
+.g-posts { list-style: none; margin: 24px 0 0; padding: 0; }
+.g-posts li { margin: 0; padding: 16px 0; border-top: 1px solid var(--border); }
+.g-posts li:last-child { border-bottom: 1px solid var(--border); }
+.g-posts a { font: 700 26px/1.2 var(--display); color: var(--ink); text-decoration: none; }
+.g-posts a:hover, .g-posts a:focus-visible { color: var(--cyan-ink); text-decoration: underline; }
+.g-meta { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.g-empty { margin: 24px 0; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); color: var(--ink-3); }
+.g-toc { margin: 20px 0 28px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
+.g-toc-title { margin: 0 0 8px; font: 700 14px/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.g-toc ol { margin: 0; padding-left: 22px; }
+.g-toc li { margin: 4px 0; }
+.g-toc a { color: var(--cyan-ink); }
+.g-prose h2 { scroll-margin-top: 16px; }
+.g-prose h3 { margin: 24px 0 8px; font: 700 22px/1.2 var(--display); }
+.g-prose h4 { margin: 20px 0 6px; font-size: 1.05rem; }
+.g-prose ol { padding-left: 22px; }
+.g-prose li { margin: 4px 0; }
+.g-prose blockquote { margin: 16px 0; padding: 4px 16px; border-left: 4px solid var(--cyan); color: var(--ink-3); }
+.g-prose pre { overflow-x: auto; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); font-size: 14px; }
+.g-prose code { font-size: .92em; }
+.g-prose a { color: var(--cyan-ink); }
+.g-prose th[scope="row"] { font-weight: 700; color: var(--ink); }
+
+/* Screenshots of the app inside a guide, the sources list and the author page */
+.g-shot { margin: 24px 0; }
+.g-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 12px; }
+.g-shot figcaption { margin-top: 8px; font-size: 15px; color: var(--muted); }
+.g-sources { font-size: 15px; color: var(--ink-3); }
+.g-sources a { overflow-wrap: anywhere; }
+.g-facts { margin: 16px 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
+.g-main .g-facts li { margin: 0; padding: 10px 16px; border-top: 1px solid var(--border); }
+.g-main .g-facts li:first-child { border-top: 0; }
+.g-facts strong { display: inline-block; min-width: 9em; color: var(--ink); }

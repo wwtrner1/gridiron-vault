@@ -1,5 +1,5 @@
 import { BLOCKS, ROUTES } from "./routes";
-import { backSpot, FORMATION_NAMES, GAME_TYPES, layoutFormation, letterSpot, tokenFor } from "./formations";
+import { backSpot, FORMATION_NAMES, GAME_TYPES, layoutFormation, letterSpot, naturalPersonnel, tokenFor } from "./formations";
 import type { GameType, Placed } from "./formations";
 import { makePlayer } from "./presets";
 import type { TokenPreset } from "./presets";
@@ -119,7 +119,8 @@ export const CODE_FOR: Record<string, string> = { Q: "QB", C: "C", X: "X", Y: "Y
  * and any other letter at its own spot in the full formation when it's free.
  */
 export function placeForRead(read: AssistantRead, tokens: TokenPreset[]): Placed[] {
-  const placed = layoutFormation(read.game, read.personnel ?? "11", read.formation);
+  // No personnel in the read: an 11-man set lines up in the group it is drawn for (Dallas Pro is 21).
+  const placed = layoutFormation(read.game, read.personnel ?? naturalPersonnel(read.formation) ?? "11", read.formation);
   const letter = (p: Placed) => tokenFor(p, tokens).label.toUpperCase();
   const called = new Set(read.assignments.map((a) => a.player.toUpperCase()));
   const have = new Set(placed.map(letter));

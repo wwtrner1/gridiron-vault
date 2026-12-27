@@ -48,15 +48,15 @@ announcements, so a burst of signups can use some of it.
 
 ## The thank-you email to the coach
 
-At the same moment, the new coach gets one email from Wes thanking them for
-joining and asking them to reply with any problems or ideas
+At the same moment, the new coach gets one email, signed by Griddy, thanking
+them for joining and asking them to reply with any problems or ideas
 (`netlify/admin/welcomeEmail.ts`). Same rules: once per account, off until
 Resend is set up, never for the owner or a deleted account, and never for
 accounts that already existed when it shipped. Settings:
 
 | Variable | Value |
 | --- | --- |
-| `WELCOME_EMAIL_FROM` | optional sender for this email only, e.g. `Wes at GridIronVault <wes@gridiron-vault.com>` (on a domain verified in Resend). Left out, it uses `SIGNUP_ALERT_FROM`, then `HUB_EMAIL_FROM`. |
+| `WELCOME_EMAIL_FROM` | optional sender for this email only, e.g. `Griddy at GridIronVault <griddy@gridiron-vault.com>` (on a domain verified in Resend). Left out, it uses `SIGNUP_ALERT_FROM`, then `HUB_EMAIL_FROM`. |
 | `WELCOME_REPLY_TO` | optional; where replies go. Left out, the support inbox (`support@gridiron-vault.com`). |
 | `WELCOME_EMAIL` | `off` stops it (the owner's notice keeps going). |
 

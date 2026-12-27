@@ -271,3 +271,9 @@ p.fr-against span { color: var(--rail-text); }
 .fr-against select { max-width: 100%; }
 .fr-against.cam-check { gap: 6px; cursor: pointer; }
 .fr-against.cam-check input { width: 16px; height: 16px; accent-color: #16c8e8; }
+
+/* The dashed outer ring of a spotlight turns slowly, like a radar sweep. Off for anyone who asks for less motion; the video draws it still. */
+@keyframes lm-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .fr .lm-ring-outer { transform-box: fill-box; transform-origin: center; animation: lm-turn 16s linear infinite; }
+}
