@@ -12,7 +12,7 @@ import "../styles/legal.css";
  * players-and-kids section, which covers minors' roster data) before relying on them.
  */
 
-const UPDATED = "December 18, 2026";
+const UPDATED = "December 27, 2026";
 /** The company behind GridIronVault, exactly as filed with the Tennessee Secretary of State. */
 const COMPANY = "Vaultline Sports LLC";
 
@@ -134,6 +134,11 @@ export function Privacy() {
           and we'll remove it.
         </li>
         <li>
+          <b>Thank-you email:</b> at the same moment we send you one email thanking you for joining and asking you to reply
+          with any problems or ideas. It is sent once per account, uses only your name and email address, and your reply
+          goes to our support inbox.
+        </li>
+        <li>
           <b>Trial reminders:</b> if you're on the free Head Coach trial, we email you twice before it ends, a few days
           before and on its last day, and once the day after it ends, at the address on your account, to say when it ends
           and what happens next. Nothing else about you goes in them, and they stop once you pick a plan.
@@ -178,8 +183,8 @@ export function Privacy() {
           <b>Netlify</b> hosts the site and stores accounts, plays, team information and feedback.
         </li>
         <li>
-          <b>Resend</b> delivers the emails GridIronVault sends itself: the new-account notice to our team, the trial
-          reminders to you and, when a team's coaches use it, team announcements to families.
+          <b>Resend</b> delivers the emails GridIronVault sends itself: the new-account notice to our team, the thank-you
+          email and the trial reminders to you and, when a team's coaches use it, team announcements to families.
         </li>
         <li>
           <b>HeyCatch</b> measures how coaches use the site (the product analytics item above).
