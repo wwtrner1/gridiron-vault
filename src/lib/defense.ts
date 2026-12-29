@@ -354,6 +354,12 @@ export function defenseNodes(layout: DefenseLayout, ball: Point, show: boolean, 
 export const FLAG_LOOKS = ["1 rush · Cover 2", "1 rush · Cover 3", "1 rush · Man"] as const;
 export type FlagLook = (typeof FLAG_LOOKS)[number];
 
+/** 7-on-7 looks for the Opponent front and the Coverage check: seven in coverage, no rush (`layoutSeven`). */
+export const SEVEN_LOOKS = ["Cover 1", "Cover 2", "Cover 3", "Man"] as const;
+export type SevenLook = (typeof SEVEN_LOOKS)[number];
+/** What a coach calls each 7-on-7 look. */
+export const SEVEN_NAME: Record<SevenLook, string> = { "Cover 1": "Cover 1", "Cover 2": "Cover 2", "Cover 3": "Cover 3", Man: "Cover 0 (all man)" };
+
 /**
  * A 5-on-5 flag defense around the ball. The rusher lines up `rushUnits` off
  * the ball (the league's rush line), so the look is legal as drawn; man
@@ -401,7 +407,7 @@ type Zone7 = { dx: number; dy: number; rx: number; ry: number };
 const zone7 = (dx: number, dy: number, rx: number, ry: number): Zone7 => ({ dx, dy, rx, ry });
 
 /** 7-on-7 passing: seven in coverage and no rush. */
-export function layoutSeven(kind: "Cover 1" | "Cover 2" | "Cover 3" | "Man", receivers: { dx: number; dy: number }[]): DefenseLayout {
+export function layoutSeven(kind: SevenLook, receivers: { dx: number; dy: number }[]): DefenseLayout {
   const out: DefenseLayout = { defenders: [], zones: [], lines: [] };
   const zoneMan = (spot: Spot, zone: Zone7) => {
     out.defenders.push({ ...spot, job: "zone" });

@@ -1,4 +1,4 @@
-import { COVERAGES, FLAG_LOOKS, layoutDefense, layoutFlagDefense, layoutSeven, OFF_LINE } from "./defense";
+import { COVERAGES, FLAG_LOOKS, layoutDefense, layoutFlagDefense, layoutSeven, OFF_LINE, SEVEN_LOOKS, SEVEN_NAME } from "./defense";
 import type { Coverage, DefenseLayout, FlagLook, Front } from "./defense";
 import { routeWord } from "./explain";
 import { fieldInset, unitsPerYard, yardScale } from "./fieldUnits";
@@ -79,10 +79,10 @@ const FIVE: Look[] = FLAG_LOOKS.map((l: FlagLook) => ({
   layout: (receivers, rushUnits) => layoutFlagDefense(l, rushUnits, receivers),
 }));
 
-const SEVEN: Look[] = (["Cover 1", "Cover 2", "Cover 3", "Man"] as const).map((k) => ({
+const SEVEN: Look[] = SEVEN_LOOKS.map((k) => ({
   id: `7:${k}`,
-  name: k === "Man" ? "Cover 0 (all man)" : k,
-  overlay: null,
+  name: SEVEN_NAME[k],
+  overlay: lookValue({ kind: "seven", look: k }),
   layout: (receivers) => layoutSeven(k, receivers),
 }));
 
@@ -102,6 +102,25 @@ export function formatOf(scene: Scene): Format {
   const offense = offenseOf(scene);
   if (offense.length >= 9 || offense.some(isLineman)) return "11";
   return offense.length >= 6 ? "7v7" : "5v5";
+}
+
+/** Players needed on a side before the field says which game it is (a token or two says nothing yet). */
+const GAME_MIN = 4;
+
+/**
+ * The game a play is drawn for, read from its players: the offense when there
+ * is one (a line means 11-man), else a defense drawn alone, by head count. Null
+ * while the field is too bare to tell (the Opponent front then follows the
+ * coach's rule set, as it did before it read the play).
+ */
+export function gameOf(scene: Scene): Format | null {
+  const offense = offenseOf(scene);
+  if (offense.some(isLineman)) return "11";
+  if (offense.length >= GAME_MIN) return formatOf(scene);
+  if (offense.length) return null;
+  const defenders = scene.nodes.filter((n): n is PlayerNode => n.kind === "player" && !n.hidden && !n.ghostOf && n.side === "defense").length;
+  if (defenders < GAME_MIN) return null;
+  return defenders >= 9 ? "11" : defenders >= 6 ? "7v7" : "5v5";
 }
 
 /** Canvas units per yard, across and up the field, for a view (lives in `fieldUnits` so Run play can use it without this file). */

@@ -92,8 +92,8 @@ import { convertField } from "../lib/fieldConvert";
 import type { FieldMove } from "../lib/fieldConvert";
 import { editScene, swapSides } from "../lib/bulkEdit";
 import { savePlays } from "../lib/griddyVault";
-import { loadRules, saveRules, type RuleLines } from "../lib/rules";
-import { useFieldPrefs } from "../lib/fieldPrefs";
+import { loadRules, onRulesChange, saveRules, type RuleLines } from "../lib/rules";
+import { fieldPrefsStore, useFieldPrefs } from "../lib/fieldPrefs";
 import { FieldControls } from "../components/FieldControls";
 import { api, coachError, isOffline, toStoredPlay } from "../lib/api";
 import { PLAY_ID_EVENT, type PlayIdChange } from "../lib/playSync";
@@ -307,12 +307,13 @@ export function Builder() {
   // The Style card's dash, curve and end for the next line. Picking a tool starts again from that tool's look.
   const [lookOverride, setLookOverride] = useState<LineLook>({});
   const look = { ...toolLook(tool), ...lookOverride };
-  // Snap-to-grid and the field markings live in Field Controls, remembered per browser.
-  const { grid, snapRadius } = useFieldPrefs();
+  // Snap-to-grid, the drawing bar's Snap and the field markings live in Field Controls, kept on the account (fieldSync.ts).
+  const { grid, snapRadius, snapPlayers } = useFieldPrefs();
   const [fieldOpen, setFieldOpen] = useState(false);
-  // The league's rule lines (rush line, no-run zone), remembered per browser.
+  // The league's rule lines (rush line, no-run zone), kept on the account too; a copy arriving from it lands here.
   const [rules, setRulesState] = useState(loadRules);
-  const setRules = (next: RuleLines) => (saveRules(next), setRulesState(next));
+  const setRules = (next: RuleLines) => saveRules(next);
+  useEffect(() => onRulesChange((next) => setRulesState(next)), []);
   // Route depths on the canvas, remembered per browser.
   const [depths, setDepths] = useState(() => {
     try {
@@ -1560,25 +1561,34 @@ export function Builder() {
 
   /* ----------------------------------------------------------- drawing bar */
 
-  // Snap, Ortho and Polar from the canvas drawing bar, remembered per browser.
-  const [aids, setAids] = useState<DrawAids>(() => {
+  // Snap, Ortho and Polar from the canvas drawing bar. Snap is a Field control (kept on the account with the rest);
+  // Ortho and Polar stay in this browser.
+  const [angleAids, setAngleAids] = useState<{ ortho: boolean; polar: boolean }>(() => {
     try {
-      return { snap: true, ortho: false, polar: false, ...JSON.parse(localStorage.getItem("grid1ronvault.drawAids.v1") ?? "{}") };
+      const saved = JSON.parse(localStorage.getItem("grid1ronvault.drawAids.v1") ?? "{}");
+      return { ortho: !!saved.ortho, polar: !!saved.polar };
     } catch {
-      return { snap: true, ortho: false, polar: false };
+      return { ortho: false, polar: false };
     }
   });
-  const toggleAid = (key: keyof DrawAids) =>
-    setAids((a) => {
+  const aids = useMemo<DrawAids>(() => ({ snap: snapPlayers, ...angleAids }), [snapPlayers, angleAids]);
+  const toggleAid = (key: keyof DrawAids) => {
+    if (key === "snap") {
+      fieldPrefsStore.set({ snapPlayers: !fieldPrefsStore.get().snapPlayers });
+      return;
+    }
+    setAngleAids((a) => {
       // Ortho and Polar both shape the angle, so only one is on at a time.
       const next = { ...a, [key]: !a[key], ...(key === "ortho" && !a.ortho ? { polar: false } : {}), ...(key === "polar" && !a.polar ? { ortho: false } : {}) };
       try {
-        localStorage.setItem("grid1ronvault.drawAids.v1", JSON.stringify(next));
+        // Snap rides along so a browser that hasn't saved Field controls yet still finds its old choice.
+        localStorage.setItem("grid1ronvault.drawAids.v1", JSON.stringify({ snap: fieldPrefsStore.get().snapPlayers, ...next }));
       } catch {
         /* storage blocked — the choice still holds this session */
       }
       return next;
     });
+  };
   const drawingTool = DRAW_TOOLS.includes(tool);
   const lastNudge = useRef({ key: "", at: 0 });
   // The field's own 3D look: a look at the play, never a place to draw (so the drawing's keys rest while it is up).

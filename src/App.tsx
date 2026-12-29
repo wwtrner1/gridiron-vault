@@ -8,6 +8,7 @@ import { ScanJobBar } from "./components/ScanJobBar";
 import { PlaybookSync } from "./lib/playbookSync";
 import { PlaySync } from "./lib/playSync";
 import { BrandSync } from "./lib/brand";
+import "./lib/fieldSync";
 import { BandSetupSync } from "./lib/bandSetups";
 import { TermSync } from "./lib/terms";
 import { SheetSync } from "./lib/sheetSync";

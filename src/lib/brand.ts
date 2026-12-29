@@ -83,16 +83,36 @@ export const hasBrand = (b: TeamBrand) => !!(b.logo || b.name.trim() || b.primar
 /** What the account holds, so an unchanged brand isn't sent again. */
 let sentAt = "";
 const PUSH_DELAY_MS = 1500;
+/** How long to wait before asking the account again after a read that got no answer. */
+const PULL_RETRY_MS = [3000, 10000, 30000, 60000];
+
+/**
+ * True once this sign-in has read the account's brand. A change that isn't about the brand itself (the Field controls
+ * ride on it) is held back until then, so a browser that couldn't reach the account never sends a plain brand over the
+ * account's logo and colors.
+ */
+let pulled = false;
+const pulledListeners = new Set<() => void>();
+
+/** True once this sign-in has read the account's brand (and false when signed out or before the first read). */
+export const isBrandPulled = () => pulled;
+
+/** Called each time this sign-in has read the account's brand (whether or not the account had one), so anything riding on the brand can settle. */
+export function onBrandPulled(listener: () => void) {
+  pulledListeners.add(listener);
+  return () => void pulledListeners.delete(listener);
+}
 
 async function pushBrand() {
   const b = brandStore.get();
   // A browser that has never been branded has nothing to send (and must not blank the account's).
   if (!b.updatedAt || b.updatedAt === sentAt) return;
+  if (!pulled && !hasBrand(b)) return;
   try {
     const res = await api.saveBrand(b);
     if (res.withheld) {
-      // The owner's own logo can't ride on another account: back to the plain look.
-      write({ ...DEFAULT_BRAND }, "account");
+      // The owner's own logo can't ride on another account: back to the plain look (the Field controls stay).
+      write({ ...DEFAULT_BRAND, ...(b.field ? { field: b.field } : {}) }, "account");
       sentAt = "";
       return;
     }
@@ -114,6 +134,7 @@ export function BrandSync() {
   useEffect(() => {
     if (status !== "ready") return;
     const owner = ownerOf();
+    pulled = false;
     if (!id) {
       // Signed out: an account's logo and colors don't stay on the screen for whoever uses this browser next.
       if (owner) {
@@ -131,38 +152,67 @@ export function BrandSync() {
     // A brand made signed out in this browser is this coach's own work, so it goes to this account, unless the
     // account already has a brand of its own: a browser that never recorded whose brand it holds can't vouch for it.
     const unowned = !owner;
+    // "Unowned" speaks for the brand as it stood when this sign-in began; a change made here since is the coach's own.
+    const startStamp = brandStore.get().updatedAt;
     setOwner(id);
     let alive = true;
     let timer: number | undefined;
+    let retry: number | undefined;
+    let tries = 0;
+    let pulling = false;
     const off = brandStore.subscribe((from) => {
       if (from !== "local" || !alive) return;
       window.clearTimeout(timer);
       timer = window.setTimeout(() => void pushBrand(), PUSH_DELAY_MS);
     });
     // Pull first, so a fresh browser never sends the default look over the account's.
-    api
-      .brand()
-      .then(({ brand: raw }) => {
-        if (!alive || !raw) return;
-        const remote = cleanBrand(raw);
-        const local = brandStore.get();
-        if (remote.updatedAt > local.updatedAt || (unowned && hasBrand(remote))) {
-          write(remote, "account");
-          sentAt = remote.updatedAt;
-        } else if (remote.updatedAt === local.updatedAt) sentAt = local.updatedAt;
-      })
-      .catch(() => {
-        /* offline: the brand in this browser still works */
-      })
-      .finally(() => {
-        if (alive) void pushBrand();
-      });
-    // A change made with no signal goes up when the signal is back (a no-op when the account is current).
-    const online = () => void pushBrand();
+    const pull = () => {
+      if (pulling) return;
+      pulling = true;
+      window.clearTimeout(retry);
+      void api
+        .brand()
+        .then(({ brand: raw }) => {
+          if (!alive) return;
+          if (raw) {
+            const remote = cleanBrand(raw);
+            const local = brandStore.get();
+            const vouched = unowned && local.updatedAt === startStamp;
+            if (remote.updatedAt > local.updatedAt || (vouched && hasBrand(remote))) {
+              write(remote, "account");
+              sentAt = remote.updatedAt;
+            } else if (remote.updatedAt === local.updatedAt) sentAt = local.updatedAt;
+          }
+          tries = 0;
+          pulled = true;
+          pulledListeners.forEach((l) => l());
+        })
+        .catch(() => {
+          // No answer: the brand in this browser still works. Ask again a little later (a lost signal asks again by
+          // itself when it returns), because settings riding on the brand wait for this read.
+          if (alive && tries < PULL_RETRY_MS.length && navigator.onLine !== false) retry = window.setTimeout(pull, PULL_RETRY_MS[tries++]);
+        })
+        .finally(() => {
+          pulling = false;
+          if (alive) void pushBrand();
+        });
+    };
+    pull();
+    // A change made with no signal goes up when the signal is back (a no-op when the account is current); a pull
+    // that never got through is made again first.
+    const online = () => {
+      if (pulled) void pushBrand();
+      else {
+        tries = 0;
+        pull();
+      }
+    };
     window.addEventListener("online", online);
     return () => {
       alive = false;
+      pulled = false;
       window.clearTimeout(timer);
+      window.clearTimeout(retry);
       window.removeEventListener("online", online);
       off();
     };

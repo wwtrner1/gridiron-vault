@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useAuth } from "../lib/auth";
 import { useDialogFocus } from "../lib/dialogFocus";
 import { CONTRASTS, GRID_SIZES, HASHES, SNAP_RADII, fieldPrefsStore, useFieldPrefs } from "../lib/fieldPrefs";
 import { clampRule, RULE_LIMITS, RULE_PRESETS, type RuleLines } from "../lib/rules";
@@ -39,11 +40,13 @@ function Choice<T extends string | number>({ label, value, options, onPick }: { 
 
 /**
  * Field Controls: every setting for how the field looks and how drawing snaps,
- * in one panel above the field. Remembered in this browser; the field markings
- * and rule lines print the same way they show here.
+ * in one panel above the field. Kept on the coach's account while signed in (and in
+ * this browser always); the field markings and rule lines print the same way they
+ * show here.
  */
 export function FieldControls({ rules, onRules, snapPlayers, onSnapPlayers, onClose }: Props) {
   const prefs = useFieldPrefs();
+  const { account } = useAuth();
   const panel = useRef<HTMLDivElement>(null);
 
   // Focus moves in once (never again while a box is being typed in), Tab stays inside, Escape closes, focus goes back to Extras.
@@ -136,8 +139,8 @@ export function FieldControls({ rules, onRules, snapPlayers, onSnapPlayers, onCl
           Leagues differ, so set your own distances. The no-run zone shows on the Red zone and Flag 30×70 views, counted back from the goal line.
         </p>
         <p className="fc-foot">
-          Saved in this browser. Hash marks and yard lines print the way you see them, and Export starts with the rule lines on while they show here. The grid
-          never prints.
+          {account ? "Saved to your account, so every device draws the same way." : "Saved in this browser. Sign in and they follow you to every device."} Hash marks and yard lines print the way you see
+          them, and Export starts with the rule lines on while they show here. The grid never prints.
         </p>
       </div>
     </>

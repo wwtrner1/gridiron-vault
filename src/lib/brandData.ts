@@ -1,5 +1,7 @@
 import { cleanCameraPick } from "./film3d";
 import type { CameraPick } from "./film3d";
+import { cleanFieldSettings } from "./fieldPrefsData";
+import type { FieldSettings } from "./fieldPrefsData";
 import { DEFAULT_PACE, isPace } from "./pace";
 import type { PaceId } from "./pace";
 
@@ -32,6 +34,8 @@ export type TeamBrand = {
   runPace?: PaceId;
   /** The coach's own color for each offense letter (Q, X, H…), learned from the last recolor in the Designer, so new players come out that way on every device. */
   letterColors?: Record<string, string>;
+  /** Field controls (hash marks, snap, grid, yard-line contrast, the LOS tag) and the league rule lines, so every device draws the same way. */
+  field?: FieldSettings;
   /** When the coach last changed it (ISO); the newer copy wins when browsers and the account sync. */
   updatedAt: string;
 };
@@ -99,6 +103,7 @@ export function cleanBrand(raw: unknown): TeamBrand {
     ...(cleanCameraPick(r.filmCam) ? { filmCam: cleanCameraPick(r.filmCam) } : {}),
     ...(isPace(r.runPace) && r.runPace !== DEFAULT_PACE ? { runPace: r.runPace } : {}),
     ...cleanLetters(r.letterColors),
+    ...(cleanFieldSettings(r.field) ? { field: cleanFieldSettings(r.field) } : {}),
     name: typeof r.name === "string" ? r.name.slice(0, BRAND_NAME_MAX) : d.name,
     logo,
     primary: typeof r.primary === "string" && HEX.test(r.primary) ? r.primary.toUpperCase() : d.primary,
