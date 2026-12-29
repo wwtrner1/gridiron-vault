@@ -70,10 +70,10 @@ test("Field controls change the grid, hashes, yard lines and rule lines on the f
   await expect(rush).toHaveValue("10");
   await expect(field.locator("text", { hasText: /RUSH LINE/ })).toHaveText("RUSH LINE · 10 YDS");
 
-  // Escape closes the panel; the picks are in this browser.
+  // Escape closes the panel; signed out, the picks wait in this browser (the account copy is in field-sync.spec.ts).
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  expect(JSON.parse(await page.evaluate(() => localStorage.getItem("grid1ronvault.field.v1") ?? "{}"))).toEqual({ grid: 10, snapRadius: 26, hashes: "pro", contrast: "high", losLabel: false });
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem("grid1ronvault.field.v1") ?? "{}"))).toEqual({ grid: 10, snapRadius: 26, hashes: "pro", contrast: "high", losLabel: false, snapPlayers: false });
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem("grid1ronvault.rules.v1") ?? "{}"))).toMatchObject({ on: true, rush: 10, noRun: 0, set: "rush-only" });
 
   // Kept after a reload, on the field and in the panel.

@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { COVERAGES, FLAG_LOOKS, FRONTS, type Coverage, type Front } from "../lib/defense";
+import { COVERAGES, FLAG_LOOKS, FRONTS, SEVEN_LOOKS, SEVEN_NAME, type Coverage, type Front } from "../lib/defense";
 import { formationsFor, GAME_TYPES, type GameType } from "../lib/formations";
 import { lookValue, parseLook } from "../lib/overlay";
+
+const GAME_WORDS: Record<GameType, string> = { "5v5": "5-on-5", "7v7": "7-on-7", "11": "11-man" };
 
 export type OpponentChoices = {
   /** The overlay value now under the play: a saved play id, a stock look, or null. */
@@ -14,8 +16,8 @@ export type OpponentChoices = {
 };
 
 type Props = OpponentChoices & {
-  /** Flag rule sets get 5-on-5 looks; everything else gets 11-man fronts. */
-  flag: boolean;
+  /** The game the play is drawn for: 5-on-5 gets the flag looks, 7-on-7 its coverages, 11-man the fronts. */
+  format: GameType;
   /** The play is marked as a defense, so the first question starts on Defense. */
   defensePlay?: boolean;
 };
@@ -26,11 +28,13 @@ type Props = OpponentChoices & {
  * (the Vs defense overlay). It never prints or saves into the play, and the
  * Rules check reads its rushers too.
  */
-export function OpponentFront({ value, showing, defenses, rest, onPick, flag, defensePlay }: Props) {
+export function OpponentFront({ value, showing, defenses, rest, onPick, format, defensePlay }: Props) {
   const look = parseLook(value);
   // Asked first (Wes, 2026-11-21): whose play is this? An offense is shown a defense; a defense is shown an offense.
   const [side, setSide] = useState<"offense" | "defense">(look?.kind === "offense" || (!look && defensePlay) ? "defense" : "offense");
-  const [game, setGame] = useState<GameType>(look?.kind === "offense" ? look.game : flag ? "5v5" : "11");
+  // The scout offense is the same game as the play unless the coach picks another.
+  const [gamePick, setGame] = useState<GameType | null>(null);
+  const game = look?.kind === "offense" ? look.game : gamePick ?? format;
   const [formation, setFormation] = useState(look?.kind === "offense" ? look.formation : "Doubles");
   // An 11-man set isn't drawn for the smaller games, so a change of game falls back to a set every game has.
   const pickOffense = (g: GameType, picked: string) => {
@@ -81,7 +85,18 @@ export function OpponentFront({ value, showing, defenses, rest, onPick, flag, de
             </button>
           )}
         </div>
-      ) : flag ? (
+      ) : format === "7v7" ? (
+        <div className="chip-row" role="group" aria-label="7-on-7 defense looks">
+          {SEVEN_LOOKS.map((l) => {
+            const on = look?.kind === "seven" && look.look === l;
+            return (
+              <button key={l} type="button" className={`chip${on ? " is-on" : ""}`} aria-pressed={on} onClick={() => onPick(on ? "" : lookValue({ kind: "seven", look: l }))}>
+                {SEVEN_NAME[l]}
+              </button>
+            );
+          })}
+        </div>
+      ) : format === "5v5" ? (
         <div className="chip-row" role="group" aria-label="Flag defense looks">
           {FLAG_LOOKS.map((l) => {
             const on = look?.kind === "flag" && look.look === l;
@@ -158,7 +173,7 @@ export function OpponentFront({ value, showing, defenses, rest, onPick, flag, de
         <p className="hint">
           {side === "defense"
             ? "Pick the offense you're defending to see your play against it."
-            : `${flag ? "Pick a look" : "Pick a front and coverage"} to see the play against it. The Rules check reads its rushers too.`}
+            : `Looks for ${GAME_WORDS[format]}. ${format === "11" ? "Pick a front and coverage" : format === "7v7" ? "Pick a coverage" : "Pick a look"} to see the play against it.${format === "7v7" ? "" : " The Rules check reads its rushers too."}`}
         </p>
       )}
     </div>

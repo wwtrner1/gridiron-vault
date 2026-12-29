@@ -73,7 +73,8 @@ test("the Rules check reads a play against each rule set, shows a breaker on the
   await expect(ruleText).toHaveText("RUSH LINE · 10 YDS");
   await rules.getByRole("button", { name: "Done" }).click();
 
-  // Take the look off; a tackle rule set offers fronts and coverages instead of looks.
+  // Take the look off; a tackle rule set re-reads the same drawing, but the Opponent front follows the
+  // play's own game (this one is 5-on-5), so it keeps offering flag looks, not fronts and coverages.
   await openPanel(page, "Opponent front");
   await front.getByRole("button", { name: "Take it off" }).click();
   await expect(overlay).toHaveCount(0);
@@ -81,11 +82,12 @@ test("the Rules check reads a play against each rule set, shows a breaker on the
   await openPanel(page, "Rules check");
   await rules.getByRole("button", { name: "Tackle 11" }).click();
   await openPanel(page, "Opponent front");
-  await expect(front.getByLabel("Front")).toHaveValue("4-3");
-  await front.getByLabel("Coverage").selectOption("Cover 2");
-  await expect(front.locator(".hint")).toContainText("Showing 4-3 Cover 2 faded under the play.");
+  await expect(front.getByRole("group", { name: "Flag defense looks" })).toBeVisible();
+  await expect(front.getByLabel("Front")).toHaveCount(0);
+  await front.getByRole("button", { name: "1 rush · Cover 3", exact: true }).click();
+  await expect(front.locator(".hint")).toContainText("Showing 1 rush · Cover 3 faded under the play.");
   await expect(overlay).toHaveCount(1);
-  await expect(item("Players on the field")).toContainText("5 on offense, 11 on defense. Tackle 11 plays 11 a side.");
+  await expect(item("Players on the field")).toContainText("5 on offense, 5 on defense. Tackle 11 plays 11 a side.");
 
   // Kept after a reload. A tackle set has no rush line or no-run zone, so picking it
   // switched the lines off; a flag set brings its own distances back.

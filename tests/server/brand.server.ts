@@ -97,6 +97,58 @@ test("the Film Room look is kept with the team brand, checked, and private to th
   assert.equal((await call("GET", "brand")).data.brand, null);
 });
 
+test("Field controls ride on the team brand: kept, checked to what the Designer can draw, and private to the coach", async () => {
+  await coach();
+  const stamp = (ms: number) => new Date(Date.now() + ms).toISOString();
+  const brand = { name: "", logo: null, primary: "#0B1524", secondary: "#16C8E8", logoOnField: true, endZones: true, prints: true, updatedAt: stamp(0) };
+  const field = {
+    grid: 20,
+    snapRadius: 44,
+    hashes: "pro",
+    contrast: "high",
+    losLabel: false,
+    snapPlayers: false,
+    rules: { on: true, rush: 10, noRun: 0, set: "rush-only" },
+  };
+
+  // A brand that holds nothing else still carries the settings, and they come back on the next device.
+  const put = await call("PUT", "brand", { brand: { ...brand, field } });
+  assert.equal(put.status, 200);
+  assert.deepEqual(put.data.brand.field, field);
+  assert.deepEqual((await call("GET", "brand")).data.brand.field, field);
+
+  // Values the Designer can't draw are held to the choices on offer, and a rule distance to its limits.
+  const odd = await call("PUT", "brand", {
+    brand: { ...brand, updatedAt: stamp(1000), field: { grid: 7, snapRadius: "wide", hashes: "stripes", contrast: "neon", losLabel: "yes", snapPlayers: 1, rules: { on: "on", rush: 99, noRun: -4, set: "no-such-set" } } },
+  });
+  assert.deepEqual(odd.data.brand.field, {
+    grid: 0,
+    snapRadius: 26,
+    hashes: "hs",
+    contrast: "standard",
+    losLabel: true,
+    snapPlayers: true,
+    rules: { on: true, rush: 20, noRun: 0, set: "nfl-flag" },
+  });
+
+  // Settings set back to the defaults are still stored, so a reset on one device reaches the others.
+  const reset = await call("PUT", "brand", {
+    brand: { ...brand, updatedAt: stamp(2000), field: { grid: 0, snapRadius: 26, hashes: "hs", contrast: "standard", losLabel: true, snapPlayers: true, rules: { on: false, rush: 7, noRun: 5, set: "nfl-flag" } } },
+  });
+  assert.equal(reset.data.brand.field.hashes, "hs");
+  assert.equal(reset.data.brand.field.rules.on, false);
+
+  // Something that isn't an object is dropped, not stored.
+  for (const [i, junk] of ([null, "pro", 4, ["pro"]] as unknown[]).entries()) {
+    const res = await call("PUT", "brand", { brand: { ...brand, updatedAt: stamp(3000 + i), field: junk } });
+    assert.equal("field" in res.data.brand, false, `field ${JSON.stringify(junk)} should be dropped`);
+  }
+
+  // Another coach starts with none of it.
+  await coach();
+  assert.equal((await call("GET", "brand")).data.brand, null);
+});
+
 test("the owner's team logo stays on the owner's account: another account is never served it and can't store it", async () => {
   const logo = `data:image/png;base64,${randomUUID().replace(/-/g, "")}`;
   const stamp = () => new Date().toISOString();

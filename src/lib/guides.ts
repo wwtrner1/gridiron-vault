@@ -173,7 +173,7 @@ export const GUIDES: Guide[] = [
           },
           {
             title: "Field",
-            text: "Field picks half, full, red zone, flag 30×70 or blank; routes keep their depth in yards when you switch. Flip sides puts the other side of the ball at the bottom of the card, on every field, and every route and block goes with its player. Vs defense lays a defense under the play. Field controls sets snap to grid, hash marks, yard-line contrast and the league rule lines.",
+            text: "Field picks half, full, red zone, flag 30×70 or blank; routes keep their depth in yards when you switch. Flip sides puts the other side of the ball at the bottom of the card, on every field, and every route and block goes with its player. Vs defense lays a defense under the play. Field controls sets snap to grid, hash marks, yard-line contrast and the league rule lines, and keeps them on your account so every device draws the same way.",
             target: tour("dz-more-field"),
             open: [MENU("field")],
             close: MENU("field"),
@@ -321,7 +321,7 @@ export const GUIDES: Guide[] = [
           },
           {
             title: "Opponent front and Rules check",
-            text: "Every section starts closed and one opens at a time. Opponent front asks first whether this play is your offense or your defense: for an offense it shows a stock 11-man front and coverage, a 5-on-5 flag look or one of your saved defenses under the play; for a defense it shows the offense you expect. Rules check reads the drawing against your league's rules (players a side, blocking, QB runs, no-run zones, rushers, motion); Show me on the field picks what to fix.",
+            text: "Every section starts closed and one opens at a time. Opponent front asks first whether this play is your offense or your defense: for an offense it offers the looks for the play's own game (a front and coverage for 11-man, the 7-on-7 coverages, or the 5-on-5 flag looks) or one of your saved defenses under the play; for a defense it shows the offense you expect. Rules check reads the drawing against your league's rules (players a side, blocking, QB runs, no-run zones, rushers, motion); Show me on the field picks what to fix.",
             target: "#play-details", ...SIDE,
           },
           {

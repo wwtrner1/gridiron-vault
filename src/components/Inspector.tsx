@@ -9,6 +9,7 @@ import { FIELD_VIEWS } from "../lib/field";
 import { TAG_MAX } from "../lib/render";
 import { explainPlay } from "../lib/explain";
 import { ruleSet, type RuleLines } from "../lib/rules";
+import { gameOf } from "../lib/coverage";
 import { checkRules } from "../lib/ruleCheck";
 import { RulesCheck } from "./RulesCheck";
 import { OpponentFront, type OpponentChoices } from "./OpponentFront";
@@ -68,6 +69,8 @@ export function Inspector({ scene, selection, meta, onMeta, onScene, onSelection
   const [toGoal, setToGoal] = useState<number | null>(null);
   const check = useMemo(() => checkRules(scene, meta, rules, { underlay, toGoal }), [scene, meta, rules, underlay, toGoal]);
   const set = ruleSet(rules.set);
+  // The Opponent front follows the game the play is drawn for; a bare field falls back to the rule set.
+  const game = gameOf(scene) ?? (set.sevenOnLine ? "11" : "5v5");
 
   const patch = (changes: Partial<SceneNode> | ((n: SceneNode) => Partial<SceneNode>), label = "Edit") =>
     onScene(
@@ -272,7 +275,7 @@ export function Inspector({ scene, selection, meta, onMeta, onScene, onSelection
       </Panel>
 
       <Panel title="Opponent front" icon="user" count={opponent.showing ?? undefined}>
-        <OpponentFront {...opponent} flag={!set.sevenOnLine} defensePlay={meta.playType === "defense"} />
+        <OpponentFront {...opponent} format={game} defensePlay={meta.playType === "defense"} />
       </Panel>
 
       <Panel title="Rules check" icon="check" count={check.fails ? `${check.fails} to fix` : check.warns ? `${check.warns} to check` : "Legal"}>

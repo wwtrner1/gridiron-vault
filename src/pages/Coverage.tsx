@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Shell } from "../components/Shell";
 import { Icon } from "../components/Icon";
 import { AddToPlaybook } from "../components/AddToPlaybook";
 import { checkAll, FORMAT_NAME, grade, LOOKS, STATUS_COLOR, wins, yards } from "../lib/coverage";
 import type { Format, Report } from "../lib/coverage";
-import { loadRules } from "../lib/rules";
+import { loadRules, onRulesChange } from "../lib/rules";
 import { reconcileConnections, upright } from "../lib/scene";
 import { useStore } from "../lib/store";
 import type { StoredPlay } from "../lib/types";
@@ -26,7 +26,9 @@ export function Coverage() {
   const books = useStore((s) => s.playbooks);
   const [bookId, setBookId] = useState("");
   const [filing, setFiling] = useState<{ ids: string[]; name: string } | null>(null);
-  const rush = useMemo(() => loadRules().rush || 7, []);
+  // The account's rule lines can arrive after this screen opens (a new device, a reload), so the rush line follows them.
+  const [rush, setRush] = useState(() => loadRules().rush || 7);
+  useEffect(() => onRulesChange((r) => setRush(r.rush || 7)), []);
 
   const rows = useMemo(() => {
     const book = books.find((b) => b.id === bookId);

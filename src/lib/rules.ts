@@ -131,22 +131,37 @@ const KEY = "grid1ronvault.rules.v1";
 export const clampRule = (value: number, which: keyof typeof RULE_LIMITS) =>
   Math.min(RULE_LIMITS[which].max, Math.max(RULE_LIMITS[which].min, Math.round(Number.isFinite(value) ? value : 0)));
 
-/** The coach's rule lines, remembered per browser. */
+/** Holds saved or received rule lines to what the Designer can draw; anything unreadable is the defaults. */
+export function cleanRules(raw: unknown): RuleLines {
+  if (!raw || typeof raw !== "object") return DEFAULT_RULES;
+  const saved = raw as Partial<RuleLines>;
+  return {
+    on: !!saved.on,
+    rush: clampRule(Number(saved.rush ?? DEFAULT_RULES.rush), "rush"),
+    noRun: clampRule(Number(saved.noRun ?? DEFAULT_RULES.noRun), "noRun"),
+    // Saved before rule sets existed: the matching preset, else NFL FLAG.
+    set: ruleSet(saved.set ?? RULE_PRESETS.find((r) => r.rush === saved.rush && r.noRun === saved.noRun)?.id).id,
+  };
+}
+
+/** The coach's rule lines, remembered in this browser and on the account (fieldSync.ts). */
 export function loadRules(): RuleLines {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<RuleLines> | null;
-    if (saved)
-      return {
-        on: !!saved.on,
-        rush: clampRule(Number(saved.rush ?? DEFAULT_RULES.rush), "rush"),
-        noRun: clampRule(Number(saved.noRun ?? DEFAULT_RULES.noRun), "noRun"),
-        // Saved before rule sets existed: the matching preset, else NFL FLAG.
-        set: ruleSet(saved.set ?? RULE_PRESETS.find((r) => r.rush === saved.rush && r.noRun === saved.noRun)?.id).id,
-      };
+    return cleanRules(JSON.parse(localStorage.getItem(KEY) ?? "null"));
   } catch {
     /* unreadable: start from the defaults */
   }
   return DEFAULT_RULES;
+}
+
+const listeners = new Set<(rules: RuleLines) => void>();
+
+/** Called with the rule lines after every save, so the Designer and the account sync follow a change made anywhere. */
+export function onRulesChange(listener: (rules: RuleLines) => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function saveRules(rules: RuleLines) {
@@ -155,4 +170,5 @@ export function saveRules(rules: RuleLines) {
   } catch {
     /* storage blocked: the choice still holds this session */
   }
+  listeners.forEach((l) => l(rules));
 }
