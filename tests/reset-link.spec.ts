@@ -98,6 +98,56 @@ test("a confirmation link signs the new coach in, reports the sign-in and opens 
   expect(errors).toEqual([]);
 });
 
+test("a new coach whose phone drops the sign-in cookie right after the email link stays signed in and their first saves go through", async ({ page, context }) => {
+  const errors = errorsOf(page);
+  await identity(context, []);
+  // The account as it answers live: it knows the coach by the cookie or by the sign-in sent with the call. The sign-in
+  // report goes through, then the phone loses the cookie and the saved copy (2026-12-27: both within five seconds).
+  const seen: { call: string; known: boolean }[] = [];
+  let release = () => {};
+  const lost = new Promise<void>((done) => (release = done));
+  await context.route("**/api/**", async (route) => {
+    const path = new URL(route.request().url()).pathname.replace(/^\/api\//, "");
+    const method = route.request().method();
+    if (path === "visit" || path === "stats" || path === "events") return route.fulfill({ status: 204, body: "" });
+    if (method === "GET") await lost;
+    const headers = await route.request().allHeaders();
+    const cookie = (await context.cookies()).some((c) => c.name === "nf_jwt");
+    const known = cookie || headers.authorization === `Bearer ${JWT}`;
+    seen.push({ call: `${method} ${path}`, known });
+    if (path === "me") return route.fulfill({ json: known ? { user: { id: "u1", email: USER.email, name: "Coach Reyes" }, plan: "trial" } : { user: null } });
+    if (path === "practice" || path === "wristband-setups") {
+      const key = path === "practice" ? "vault" : "setups";
+      if (method === "GET") return route.fulfill({ json: { [key]: null } });
+      if (!known) return route.fulfill({ status: 401, json: { error: "Sign in first." } });
+      return route.fulfill({ json: { [key]: (route.request().postDataJSON() as Record<string, unknown>)[key] } });
+    }
+    return route.fulfill({ status: 204, body: "" });
+  });
+
+  await page.goto("/#confirmation_token=good");
+  await expect(page).toHaveURL(/\/build$/);
+  await expect.poll(() => seen.some((s) => s.call === "POST me/signin")).toBe(true);
+  await context.clearCookies();
+  await page.evaluate(() => localStorage.removeItem("gotrue.user"));
+  release();
+
+  // The two automatic saves every new coach's browser makes: refused with a 401 before, taken now.
+  for (const call of ["PUT practice", "PUT wristband-setups"]) {
+    await expect.poll(() => seen.find((s) => s.call === call)?.known, { message: call }).toBe(true);
+  }
+  // The next screen asks who is signed in; it used to answer nobody and sign the coach out.
+  await page.getByRole("dialog", { name: "New play" }).getByRole("button", { name: "Open the field" }).click();
+  await page.evaluate(() => {
+    history.pushState(null, "", "/wristbands");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(page.getByRole("button", { name: "Sign out of Coach Reyes" })).toBeAttached();
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("button", { name: "Sign out of Coach Reyes" })).toBeAttached();
+  expect(errors).toEqual([]);
+});
+
 test("a link Identity refuses says so and points to sign in", async ({ page, context }) => {
   const errors = errorsOf(page);
   const calls: string[] = [];

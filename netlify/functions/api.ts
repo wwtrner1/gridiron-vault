@@ -33,6 +33,7 @@ import {
   playArchive,
   readLessons,
 } from "../../db/schema.js";
+import { userFromBearer } from "../security/bearer.js";
 import { isOwner, onOwnerList } from "../security/owner.js";
 import { SUPPORT_EMAIL } from "../../src/lib/site.js";
 import { emailKey, isDisposable, trialsOn } from "../security/trial.js";
@@ -99,9 +100,10 @@ type Session = {
   defer?: (work: Promise<unknown>) => void;
 };
 
-async function session(): Promise<Session | null> {
+async function session(req: Request): Promise<Session | null> {
   try {
-    const user = await getUser();
+    // The cookie first; a phone that lost it still sends the sign-in itself, which Identity is asked about.
+    const user = (await getUser()) ?? (await userFromBearer(req));
     if (!user) return null;
     const meta = (user.userMetadata ?? {}) as Record<string, string>;
     const email = user.email ?? "";
@@ -258,7 +260,7 @@ async function route(req: Request, deviceId: string, origin: Origin = {}, defer?
   const url = new URL(req.url);
   const parts = url.pathname.replace(/^\/api\/?/, "").split("/").filter(Boolean);
   const [resource, id, action] = parts;
-  const me = await session();
+  const me = await session(req);
   if (me) me.defer = defer;
   // Where this request came from, for the owner's sign-in audit (netlify/admin/activity.ts).
   const where = { ua: req.headers.get("user-agent") ?? "", deviceId, origin };
