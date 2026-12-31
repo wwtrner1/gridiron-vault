@@ -1,7 +1,7 @@
 import type { SetupsDoc } from "./bandSetupsData";
 import type { PracticeVault } from "./practiceVaultData";
 import type { Scene, StoredPlay } from "./types";
-import { accessToken } from "./accessToken";
+import { accessToken, renewSignIn } from "./accessToken";
 import { deviceId } from "./device";
 import type { AssistantRead, AssistantRequest } from "./assistant";
 import type { Correction, PhotoRead, PhotoRequest } from "./photo";
@@ -60,6 +60,7 @@ export const coachError = (e: unknown, fallback: string) => (e instanceof ApiErr
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
+  await renewSignIn();
   // The sign-in goes along with the cookie, so a phone that dropped the cookie is still this coach (lib/accessToken.ts).
   const token = accessToken();
   try {

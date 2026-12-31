@@ -13,7 +13,7 @@ import {
   signup as identitySignup,
   updateUser,
 } from "@netlify/identity";
-import { dropSignIn, holdSignIn, putSignInBack, SAVED_SIGN_IN as SAVED } from "./accessToken";
+import { dropSignIn, holdSignIn, putSignInBack, SAVED_SIGN_IN as SAVED, setRenewer } from "./accessToken";
 import { api } from "./api";
 
 /*
@@ -188,6 +188,8 @@ export function AuthProvider({ children, onFirstPlay }: { children: React.ReactN
     let alive = true;
     // Every sign-in and token refresh is copied for this tab, and a sign-out (here or in another tab) empties the copy.
     const offAuth = onAuthChange((event) => (event === "logout" ? dropSignIn() : holdSignIn()));
+    // A call that finds the hour-long sign-in run out renews it first: the timer that does so sleeps with the laptop.
+    const offRenewer = setRenewer(restoreSession);
     (async () => {
       const link = linkInHash();
       try {
@@ -223,6 +225,7 @@ export function AuthProvider({ children, onFirstPlay }: { children: React.ReactN
     return () => {
       alive = false;
       offAuth();
+      offRenewer();
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);

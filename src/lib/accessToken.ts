@@ -5,6 +5,10 @@
  * call also carries the sign-in itself (`Authorization`, read by netlify/security/bearer.ts), and `lib/auth.tsx`
  * can put the browser's copies back. A reload starts empty; signing out empties it.
  *
+ * A sign-in lasts an hour and Identity renews it on a timer, which stands still while a laptop sleeps or a tab is put
+ * away. On 2026-12-31 a coach came back to an open tab, the hour ran out before the late timer rang, and Stripe's
+ * checkout and 15 wristband saves were refused. So a call that finds the sign-in run out renews it first (`renewSignIn`).
+ *
  * No imports on purpose: `lib/api.ts` is in the API function's bundle too.
  */
 export const SAVED_SIGN_IN = "gotrue.user";
@@ -50,6 +54,38 @@ export function putSignInBack() {
   } catch {
     /* storage blocked: the token below still goes with every call */
   }
+}
+
+/** Less than this left and a call renews first. Identity itself renews inside its last minute, so this stays below that. */
+const NEARLY_OUT_MS = 30_000;
+/** A call never waits longer than this for a renewal; it then goes out as it is. */
+const RENEW_WAIT_MS = 8_000;
+
+let renewer: (() => Promise<void>) | null = null;
+let renewing: Promise<void> | null = null;
+
+/** `lib/auth.tsx` says how a sign-in is renewed (it owns Identity); returns the undo. */
+export function setRenewer(fn: () => Promise<void>) {
+  renewer = fn;
+  return () => {
+    if (renewer === fn) renewer = null;
+  };
+}
+
+const nearlyOut = () => expiryOf(accessOf(held)) - Date.now() < NEARLY_OUT_MS;
+
+/** Before an /api call: when this tab's sign-in has run out, renew it once for every call that is waiting. */
+export async function renewSignIn() {
+  if (!held || !renewer || !nearlyOut()) return;
+  holdSignIn(); // another tab may have renewed it already, and a second renewal would be refused
+  if (!nearlyOut()) return;
+  if (navigator.onLine === false) return; // Identity drops the saved sign-in when a renewal fails, so not without signal
+  renewing ??= renewer()
+    .catch(() => undefined)
+    .finally(() => (renewing = null));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([renewing, new Promise<void>((done) => (timer = setTimeout(done, RENEW_WAIT_MS)))]);
+  clearTimeout(timer);
 }
 
 /** The coach signed out (here or in another tab). */
