@@ -83,3 +83,37 @@ test("a sign-in that runs out is refreshed by one refresher only, so it stays si
   const cookie = (await context.cookies()).find((c) => c.name === "nf_jwt");
   expect(cookie && JSON.parse(Buffer.from(decodeURIComponent(cookie.value).split(".")[1], "base64url").toString()).n).toBe(1);
 });
+
+test("a sign-in that ran out in an open tab is renewed before checkout, so the coach reaches Stripe", async ({ page, context }) => {
+  // The account as it answers live: a sign-in past its hour is nobody, in the cookie or sent with the call.
+  let aheadMs = 0;
+  const good = (token?: string) => {
+    try {
+      return JSON.parse(Buffer.from((token ?? "").split(".")[1], "base64url").toString()).exp * 1000 > Date.now() + aheadMs;
+    } catch {
+      return false;
+    }
+  };
+  const checkouts: number[] = [];
+  await signIn(context, async (route, path, method) => {
+    if (path === "me") return route.fulfill({ json: { user: { id: "u1", email: "coach@example.com", name: "Coach" }, plan: "free", billing: true } }).then(() => true);
+    if (path !== "billing/checkout" || method !== "POST") return;
+    const cookie = (await context.cookies()).find((c) => c.name === "nf_jwt")?.value;
+    const sent = (await route.request().allHeaders()).authorization?.slice("Bearer ".length);
+    const known = good(cookie && decodeURIComponent(cookie)) || good(sent);
+    checkouts.push(known ? 200 : 401);
+    await route.fulfill(known ? { json: { url: "/account?billing=checkout-mock" } } : { status: 401, json: { error: "Sign in first." } });
+    return true;
+  });
+  const identity = await rotatingIdentity(context, 130);
+  await page.clock.install();
+  await page.goto("/pricing");
+  await page.locator("details[name='pricing-offers'] summary").click();
+  // The laptop slept: the clock moved past the end of the sign-in, but the page's renewal timer has not rung (2026-12-31).
+  aheadMs = 200_000;
+  await page.clock.setSystemTime(Date.now() + aheadMs);
+  await page.getByRole("button", { name: "Buy the Season Pass" }).click();
+  await expect(page).toHaveURL(/\/account\?billing=checkout-mock/);
+  expect(checkouts).toEqual([200]);
+  expect(identity.refused).toBe(0);
+});

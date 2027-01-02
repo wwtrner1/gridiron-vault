@@ -7,11 +7,13 @@ import {
   login as identityLogin,
   logout as identityLogout,
   oauthLogin,
+  onAuthChange,
   refreshSession,
   requestPasswordRecovery,
   signup as identitySignup,
   updateUser,
 } from "@netlify/identity";
+import { dropSignIn, holdSignIn, putSignInBack, SAVED_SIGN_IN as SAVED, setRenewer } from "./accessToken";
 import { api } from "./api";
 
 /*
@@ -74,7 +76,6 @@ const toAccount = (user: {
  * Before Identity looks, we rebuild the cookies from the saved copy (with a
  * fresh token if the old one has run out) and give them a 30-day life.
  */
-const SAVED = "gotrue.user";
 const COOKIE_DAYS = 30;
 
 function writeAuthCookies(access: string, refresh?: string) {
@@ -94,6 +95,8 @@ const jwtExpiry = (jwt: string): number => {
 type Saved = { token?: { access_token?: string; refresh_token?: string; expires_at?: number; expires_in?: number } };
 
 async function restoreSession() {
+  // The browser lost its saved copy while this tab was open: put it back before Identity looks.
+  putSignInBack();
   // Identity's own copy of the sign-in refreshes first, when it holds one. Two refreshers used to share one
   // refresh token: Identity's timer and the trade below. Identity hands out a new refresh token each time and
   // retires the old one, so whichever went second failed, and Identity's failure wipes the saved copy. The page
@@ -138,6 +141,7 @@ async function restoreSession() {
       expires_at: jwtExpiry(data.access_token) || Date.now() + (data.expires_in ?? 3600) * 1000,
     };
     localStorage.setItem(SAVED, JSON.stringify(saved));
+    holdSignIn();
     writeAuthCookies(data.access_token, refresh);
   } catch {
     /* offline: Identity decides, and the coach's local plays still open */
@@ -182,6 +186,10 @@ export function AuthProvider({ children, onFirstPlay }: { children: React.ReactN
 
   useEffect(() => {
     let alive = true;
+    // Every sign-in and token refresh is copied for this tab, and a sign-out (here or in another tab) empties the copy.
+    const offAuth = onAuthChange((event) => (event === "logout" ? dropSignIn() : holdSignIn()));
+    // A call that finds the hour-long sign-in run out renews it first: the timer that does so sleeps with the laptop.
+    const offRenewer = setRenewer(restoreSession);
     (async () => {
       const link = linkInHash();
       try {
@@ -193,9 +201,13 @@ export function AuthProvider({ children, onFirstPlay }: { children: React.ReactN
         // A new coach back from the confirmation link or a first Google sign-in goes straight to drawing a play.
         const fresh = callback?.user && (callback.type === "confirmation" || (callback.type === "oauth" && isNewAccount(callback.user)));
         if (fresh && alive) openFirstPlay.current?.();
-        if (!callback) await restoreSession();
+        // After an emailed link or Google too: it gives those cookies a life past closing the browser, like signIn does.
+        await restoreSession();
+        holdSignIn();
         const user = await getUser();
         if (alive && user) setAccount(toAccount(user));
+        // Identity throws its saved copy away when it can't see the cookie; this tab is still signed in.
+        if (!user && callback?.user) putSignInBack();
       } catch (error) {
         if (error instanceof MissingIdentityError && alive) setAvailable(false);
         // An emailed link Identity refused: say so instead of landing on the page as if nothing happened.
@@ -212,6 +224,8 @@ export function AuthProvider({ children, onFirstPlay }: { children: React.ReactN
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
+      offAuth();
+      offRenewer();
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
@@ -247,6 +261,7 @@ export function AuthProvider({ children, onFirstPlay }: { children: React.ReactN
   }, []);
 
   const signOut = useCallback(async () => {
+    dropSignIn();
     await identityLogout();
     setAccount(null);
     // The coach chose to leave (a session that just ran out says nothing): per-account settings in this browser can go.

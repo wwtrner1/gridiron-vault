@@ -1,6 +1,7 @@
 import type { SetupsDoc } from "./bandSetupsData";
 import type { PracticeVault } from "./practiceVaultData";
 import type { Scene, StoredPlay } from "./types";
+import { accessToken, renewSignIn } from "./accessToken";
 import { deviceId } from "./device";
 import type { AssistantRead, AssistantRequest } from "./assistant";
 import type { Correction, PhotoRead, PhotoRequest } from "./photo";
@@ -59,11 +60,14 @@ export const coachError = (e: unknown, fallback: string) => (e instanceof ApiErr
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
+  await renewSignIn();
+  // The sign-in goes along with the cookie, so a phone that dropped the cookie is still this coach (lib/accessToken.ts).
+  const token = accessToken();
   try {
     res = await fetch(`/api/${path}`, {
       credentials: "include",
       ...init,
-      headers: { "Content-Type": "application/json", "X-Device": deviceId() },
+      headers: { "Content-Type": "application/json", "X-Device": deviceId(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     });
   } catch {
     // fetch only throws when nothing came back: never show the browser's own "Failed to fetch".
