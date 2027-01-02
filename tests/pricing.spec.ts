@@ -173,7 +173,7 @@ test("with billing open, a plan button goes to Stripe Checkout and the offers sh
   const sideline = page.locator(".home-plan").filter({ has: page.getByRole("heading", { name: "Sideline" }) });
   await expect(sideline.locator(".home-plan-price small")).not.toContainText("tax");
   await expect(page.locator(".price-offer").filter({ hasText: "Season Pass" }).locator("small")).toHaveText("for 4 months + tax");
-  await expect(page.getByRole("note")).toContainText("sales tax is added at checkout");
+  await expect(page.getByRole("note")).toContainText("include a service fee that helps cover the cost of taking payments; the founding rate has none. Sales tax is added at checkout");
   await page.getByRole("button", { name: "Choose Head Coach" }).click();
   await expect(page).toHaveURL(/\/account\?billing=checkout-mock/);
   expect(offers).toEqual(["solo_month"]);
