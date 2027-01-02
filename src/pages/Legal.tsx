@@ -12,7 +12,7 @@ import "../styles/legal.css";
  * players-and-kids section, which covers minors' roster data) before relying on them.
  */
 
-const UPDATED = "December 27, 2026";
+const UPDATED = "January 2, 2027";
 /** The company behind GridIronVault, exactly as filed with the Tennessee Secretary of State. */
 const COMPANY = "Vaultline Sports LLC";
 
@@ -340,7 +340,18 @@ export function Terms() {
       <ul>
         <li>
           Sideline is free. Paid plans show their price and terms before you pay. Stripe handles payment, so card numbers
-          never touch GridIronVault. Where sales tax applies, it is added at Checkout and shown before you pay.
+          never touch GridIronVault.
+        </li>
+        <li>
+          Every price we show for a paid plan includes a service fee of 5% plus 30 cents, which helps cover the cost of taking
+          payments. Checkout lists it on its own line, it is the same however you pay, and it renews with the plan. It is not a
+          tax. The founding rate has no service fee.
+        </li>
+        <li>Prices do not include sales tax. Where sales tax applies, it is added at Checkout and shown before you pay.</li>
+        <li>
+          Prices and the service fee can change for new purchases. If you already pay for a plan, what you pay stays the same
+          unless we email you at least 30 days before it changes. The founding rate stays $9 a month, plus any sales tax, for as
+          long as the subscription stays active. If you cancel and come back later, current prices apply.
         </li>
         <li>
           Monthly and yearly plans renew until you cancel. Cancel any time from Your account; you keep the plan until the

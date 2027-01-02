@@ -2,14 +2,16 @@ import Stripe from "stripe";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { foundingSeats, profiles } from "../../db/schema.js";
-import { firstChargeAt, FOUNDING_SEATS, type TierId } from "../../src/lib/plan.js";
+import { firstChargeAt, FOUNDING_SEATS, SERVICE_FEE, serviceFeeCents, type TierId } from "../../src/lib/plan.js";
+import { TAX_CODE } from "./taxCode.js";
 
 /**
  * Billing through Stripe: Checkout to pay, a pause for the off-season, the customer portal to cancel or change a card, and a
  * webhook that is the only thing that moves a paying coach's plan. Off until STRIPE_SECRET_KEY is set.
  * STRIPE_PRICES maps what we sell to Stripe price ids (not secret), as JSON:
  *   {"solo_month":"price_…","solo_year":"price_…","season":"price_…","crew_month":"…","crew_year":"…","program_month":"…","program_year":"…","founding":"price_…"}
- * Amounts live in Stripe; this file only knows which plan each price unlocks.
+ * Amounts live in Stripe; this file only knows which plan each price unlocks. The service fee is the exception: Checkout
+ * adds it as a second line priced from plan.ts, so the fee charged is always the fee the site shows.
  */
 const SITE = "https://gridiron-vault.com";
 const SEASON_MONTHS = 4;
@@ -36,6 +38,27 @@ let client: Stripe | null = null;
 const stripe = () => (client ??= new Stripe(process.env.STRIPE_SECRET_KEY ?? "", { httpClient: Stripe.createFetchHttpClient() }));
 
 const offerOfPrice = (priceId: string | undefined) => Object.entries(prices()).find(([, id]) => id === priceId)?.[0] as OfferKey | undefined;
+
+/** The line of a subscription that is the plan. The service fee is a second line, and Stripe promises no order. */
+const planItem = (sub: Stripe.Subscription) => sub.items.data.find((i) => offerOfPrice(i.price.id)) ?? sub.items.data[0];
+
+/** The service fee's own line for one offer: it renews with the plan beside it, and the founding rate has none. */
+function feeLine(offer: OfferKey): Stripe.Checkout.SessionCreateParams.LineItem[] {
+  const unit_amount = serviceFeeCents(offer);
+  if (!unit_amount) return [];
+  return [
+    {
+      quantity: 1,
+      price_data: {
+        currency: "usd",
+        unit_amount,
+        tax_behavior: "exclusive",
+        product_data: { name: SERVICE_FEE.name, description: SERVICE_FEE.about, tax_code: TAX_CODE },
+        ...(offer === "season" ? {} : { recurring: { interval: offer.endsWith("_year") ? ("year" as const) : ("month" as const) } }),
+      },
+    },
+  ];
+}
 
 type Who = { id: string; email: string };
 
@@ -74,7 +97,7 @@ export async function startCheckout(me: Who, offer: string): Promise<{ url: stri
     mode: offer === "season" ? "payment" : "subscription",
     // A one-time payment makes no customer on its own; without one the portal and later renewals can't find this coach.
     ...(offer === "season" && !row?.customer ? { customer_creation: "always" as const } : {}),
-    line_items: [{ price, quantity: 1 }],
+    line_items: [{ price, quantity: 1 }, ...feeLine(offer as OfferKey)],
     client_reference_id: me.id,
     ...(row?.customer ? { customer: row.customer } : { customer_email: me.email }),
     metadata: { userId: me.id, offer },
@@ -121,7 +144,7 @@ const neverCharged = (sub: Stripe.Subscription) =>
 
 async function applySubscription(sub: Stripe.Subscription) {
   const customer = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
-  const offer = offerOfPrice(sub.items.data[0]?.price.id);
+  const offer = offerOfPrice(planItem(sub)?.price.id);
   const paused = PAYING.has(sub.status) && sub.pause_collection ? resumesAt(sub) : null;
   const live = PAYING.has(sub.status) && offer && !paused;
   // A failed payment: Sideline now, but the subscription is kept so the coach can fix the card and get the plan straight back.
@@ -171,7 +194,7 @@ export async function pauseSubscription(me: Who, months: unknown): Promise<{ pau
   if (!row?.sub) return { error: "There's no monthly plan on this account to pause." };
   const sub = await stripe().subscriptions.retrieve(row.sub);
   if (!PAYING.has(sub.status)) return { error: "This plan isn't active, so there's nothing to pause. Pick a plan to start again." };
-  if (sub.items.data[0]?.price.recurring?.interval !== "month") return { error: "A yearly plan is already paid for the year, so there's nothing to pause. Use Manage billing to stop it renewing." };
+  if (planItem(sub)?.price.recurring?.interval !== "month") return { error: "A yearly plan is already paid for the year, so there's nothing to pause. Use Manage billing to stop it renewing." };
   const until = new Date();
   until.setMonth(until.getMonth() + n);
   const updated = await stripe().subscriptions.update(row.sub, { pause_collection: { behavior: "void", resumes_at: Math.floor(until.getTime() / 1000) } });

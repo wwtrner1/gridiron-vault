@@ -11,7 +11,10 @@ export type Tier = {
   id: TierId;
   name: string;
   blurb: string;
+  /** What a coach pays, service fee included, before tax. */
   price: string;
+  /** What `price` is made of ("$12 plus a $0.90 service fee"), on the plans that carry the fee. */
+  feeNote?: string;
   cadence: string;
   seats: string;
   featured?: boolean;
@@ -54,6 +57,45 @@ export type Tier = {
 const OPEN = { allStarters: true, readyBook: true, exportPlays: 1_000_000 } as const;
 /** Sideline: a taste of the library, a few plays per export, so the material can't walk out the door. */
 const SAMPLE = { allStarters: false, readyBook: false, exportPlays: 3 } as const;
+
+/** What each offer costs on its own, in cents, before the service fee and tax. Stripe's prices hold the same amounts (`stripe:setup`). */
+export const LIST_CENTS = {
+  solo_month: 1200,
+  solo_year: 9900,
+  season: 2900,
+  crew_month: 2900,
+  crew_year: 24900,
+  program_month: 7900,
+  program_year: 69900,
+  founding: 900,
+} as const;
+
+export type Sold = keyof typeof LIST_CENTS;
+
+/**
+ * The service fee (Wes 2027-01-02): 5% plus 30 cents, so a plan's own price still reaches us after Stripe's cut.
+ *
+ * The rules it follows, so nobody undoes one by accident:
+ *  - Every price on the site already includes it. California and other states want a fee everyone has to pay to be in
+ *    the advertised price, so it is never first seen at Checkout. Checkout lists it on a line of its own.
+ *  - The same for every way of paying, so it is not a card surcharge.
+ *  - It is never called a tax. Stripe Tax adds sales tax on top, only in states where Vaultline is registered.
+ *  - Never on the founding rate: "$9 a month for life" was promised with only tax on top.
+ */
+export const SERVICE_FEE = { name: "Service fee", about: "Helps cover the cost of taking payments. Not a tax.", percent: 5, flatCents: 30 } as const;
+
+/** The fee on an offer, in cents; none on the founding rate. */
+export const serviceFeeCents = (offer: Sold): number =>
+  offer === "founding" ? 0 : Math.round((LIST_CENTS[offer] * SERVICE_FEE.percent) / 100) + SERVICE_FEE.flatCents;
+
+/** "$12", "$12.90", "$0.90". */
+const money = (cents: number): string => `$${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}`;
+
+/** An offer's price as the site shows it, and what that price is made of. */
+function shown(offer: Sold): { price: string; feeNote?: string } {
+  const fee = serviceFeeCents(offer);
+  return fee ? { price: money(LIST_CENTS[offer] + fee), feeNote: `${money(LIST_CENTS[offer])} plus a ${money(fee)} service fee` } : { price: money(LIST_CENTS[offer]) };
+}
 
 export const TIERS: Record<TierId, Tier> = {
   // Not a plan anyone can pick or buy: the server gives it to the owner list (netlify/security/owner.ts).
@@ -138,7 +180,7 @@ export const TIERS: Record<TierId, Tier> = {
     id: "solo",
     name: "Head Coach",
     blurb: "One coach, one program, no limits worth thinking about.",
-    price: "$12",
+    ...shown("solo_month"),
     cadence: "per month",
     seats: "1 coach",
     featured: true,
@@ -169,7 +211,7 @@ export const TIERS: Record<TierId, Tier> = {
     id: "crew",
     name: "Staff",
     blurb: "You and your assistants in the same playbook.",
-    price: "$29",
+    ...shown("crew_month"),
     cadence: "per month",
     seats: "Up to 3 coaches",
     playLimit: 1200,
@@ -199,7 +241,7 @@ export const TIERS: Record<TierId, Tier> = {
     id: "program",
     name: "Program",
     blurb: "A league or a multi-team program on one system.",
-    price: "$79",
+    ...shown("program_month"),
     cadence: "per month",
     seats: "Up to 15 coaches",
     playLimit: 5000,
@@ -260,12 +302,12 @@ export const PUBLIC_TIERS: Tier[] = [TIERS.free, TIERS.solo, TIERS.crew, TIERS.p
 /** Coaches who can take the founding rate (Head Coach at $9 a month for life); the server counts them in founding_seats. */
 export const FOUNDING_SEATS = 50;
 
-export const OFFERS: { id: string; name: string; price: string; cadence: string; blurb: string; highlight?: boolean }[] = [
-  { id: "season", name: "Season Pass", price: "$29", cadence: "for 4 months", blurb: "Head Coach for one season. Pay once — it does not renew." },
-  { id: "yearly", name: "Head Coach yearly", price: "$99", cadence: "per year", blurb: "Every Head Coach feature for about $8 a month, billed once a year." },
-  { id: "staff-yearly", name: "Staff yearly", price: "$249", cadence: "per year", blurb: "Staff seats for the whole coaching staff, billed once a year." },
-  { id: "program-yearly", name: "Program yearly", price: "$699", cadence: "per year", blurb: "Program seats and Front Office for a league or club, billed once a year." },
-  { id: "founding", name: "Founding coaches", price: "$9", cadence: "per month, for life", blurb: `The first ${FOUNDING_SEATS} coaches on Head Coach keep $9 a month for as long as they stay.`, highlight: true },
+export const OFFERS: { id: string; name: string; price: string; feeNote?: string; cadence: string; blurb: string; highlight?: boolean }[] = [
+  { id: "season", name: "Season Pass", ...shown("season"), cadence: "for 4 months", blurb: "Head Coach for one season. Pay once — it does not renew." },
+  { id: "yearly", name: "Head Coach yearly", ...shown("solo_year"), cadence: "per year", blurb: "Every Head Coach feature for under $9 a month, billed once a year." },
+  { id: "staff-yearly", name: "Staff yearly", ...shown("crew_year"), cadence: "per year", blurb: "Staff seats for the whole coaching staff, billed once a year." },
+  { id: "program-yearly", name: "Program yearly", ...shown("program_year"), cadence: "per year", blurb: "Program seats and Front Office for a league or club, billed once a year." },
+  { id: "founding", name: "Founding coaches", ...shown("founding"), cadence: "per month, for life", blurb: `The first ${FOUNDING_SEATS} coaches on Head Coach keep $9 a month for as long as they stay.`, highlight: true },
 ];
 
 /** Prices are tax-exclusive (`stripe:setup` makes them so and Checkout adds sales tax where it applies), so every paid price says so. */

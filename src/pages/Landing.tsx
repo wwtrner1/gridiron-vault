@@ -363,6 +363,7 @@ export function Landing() {
                     {plusTax(t.price)}
                   </small>
                 </div>
+                {t.feeNote && <p className="price-fee">{t.feeNote}</p>}
                 <div className="home-plan-cta">
                   <Link to="/pricing" className={`btn ${t.featured ? "btn-primary" : "btn-ghost"}`}>
                     {tier.id === t.id ? "Your current plan" : PLAN_CTA[t.id]}

@@ -51,25 +51,29 @@ test("the founding rate shows its spots left while any are left, and a signed-in
   const strip = page.locator(".price-founding");
   await expect(strip).toContainText("the first 50 coaches on Head Coach pay $9 a month for life.");
   await expect(strip).toContainText("37 of 50 spots left.");
-  // The Head Coach card shows the price Choose Head Coach charges while spots are left: $9, the regular $12 struck out.
+  // The Head Coach card shows the price Choose Head Coach charges while spots are left: $9, the regular price struck out.
   const headCoach = page.locator(".home-plan").filter({ has: page.getByRole("heading", { name: "Head Coach" }) });
   await expect(headCoach.locator(".home-plan-price b")).toHaveText("$9");
-  await expect(headCoach.locator(".home-plan-price s")).toHaveText("$12");
+  await expect(headCoach.locator(".home-plan-price s")).toHaveText("$12.90");
   await expect(headCoach.locator(".home-plan-price small")).toContainText("a month for life + tax");
+  // The founding rate carries no service fee; the plans beside it say what their price is made of.
+  await expect(headCoach.locator(".price-fee")).toHaveCount(0);
+  await expect(page.locator(".home-plan .price-fee")).toHaveText(["$29 plus a $1.75 service fee", "$79 plus a $4.25 service fee"]);
   await expect(headCoach.locator(".home-plan-price small")).toContainText("Founding rate: 37 of 50 spots left");
   // Signed out there's nothing to buy yet: the trial strip above carries the Create account button.
   await expect(strip.getByRole("button")).toHaveCount(0);
   await page.locator("details[name='pricing-offers'] summary").click();
-  // While spots are left, $9 a month is the Head Coach deal: the $99 yearly plan is hidden until they're gone.
+  // While spots are left, $9 a month is the Head Coach deal: the yearly plan is hidden until they're gone.
   await expect(page.locator(".price-offer h3")).toHaveText(["Season Pass", "Staff yearly", "Program yearly", "Founding coaches"]);
 
-  // Every spot taken: neither the strip nor the offer shows, the card is back to $12, and Head Coach yearly is back.
+  // Every spot taken: neither the strip nor the offer shows, the card is back to the regular price, service fee included, and Head Coach yearly is back.
   left = 0;
   await page.reload();
   await expect(page.locator(".home-plan")).toHaveCount(4);
   await expect(strip).toHaveCount(0);
-  await expect(headCoach.locator(".home-plan-price b")).toHaveText("$12");
+  await expect(headCoach.locator(".home-plan-price b")).toHaveText("$12.90");
   await expect(headCoach.locator(".home-plan-price s")).toHaveCount(0);
+  await expect(headCoach.locator(".price-fee")).toHaveText("$12 plus a $0.90 service fee");
   await page.locator("details[name='pricing-offers'] summary").click();
   await expect(page.locator(".price-offer h3")).toHaveText(["Season Pass", "Head Coach yearly", "Staff yearly", "Program yearly"]);
 
@@ -99,7 +103,7 @@ test("the founding rate shows its spots left while any are left, and a signed-in
   await expect(page).toHaveURL(/\/account\?billing=checkout-mock/);
   expect(offers).toEqual(["founding"]);
 
-  // Choose Head Coach is the founding rate too while spots are left, so nobody pays $12 by mistake.
+  // Choose Head Coach is the founding rate too while spots are left, so nobody pays the regular price by mistake.
   await page.goto("/pricing");
   await expect(strip).toContainText("12 of 50 spots left.");
   await page.getByRole("button", { name: "Choose Head Coach" }).click();

@@ -123,7 +123,7 @@ export function Pricing() {
       return;
     }
     if (billing && id !== "free") {
-      // While founding spots are left, Head Coach is the founding rate ($9 for life), so nobody pays $12 by mistake.
+      // While founding spots are left, Head Coach is the founding rate ($9 for life), so nobody pays the regular price by mistake.
       const offer = id === "solo" && foundingOpen ? "founding" : OFFER_OF[id];
       if (offer) return pay(offer);
       return toast("Program plans are set up with us directly. Use Help & feedback and we'll reply the same day.");
@@ -169,12 +169,11 @@ export function Pricing() {
                 <>
                   You are on the <b>Head Coach trial</b> until {dayOf(trialEnd)}. Pick a plan now and keep every trial day: your
                   first charge is on <b data-first-charge>{dayOf(firstChargeAt(trialEnd))}</b>, and you can cancel before then from
-                  your account page. If you don&apos;t pick one, you keep Sideline, free, and every play stays. Prices are in US
-                  dollars, and sales tax is added at checkout where your state charges it.
+                  your account page. If you don&apos;t pick one, you keep Sideline, free, and every play stays. Prices are in US dollars and include a service fee that helps cover the cost of taking payments; the founding rate has none. Sales tax is added at checkout where it applies.
                 </>
               ) : billing || !account ? (
                 <>
-                  {TRIAL_WORDS.long} Prices are in US dollars, and sales tax is added at checkout where your state charges it. Payments are handled by
+                  {TRIAL_WORDS.long} Prices are in US dollars and include a service fee that helps cover the cost of taking payments; the founding rate has none. Sales tax is added at checkout where it applies. Payments are handled by
                   Stripe, so we never see your card. Cancel any time from your account page and keep access until the period you paid
                   for ends.
                 </>
@@ -240,6 +239,7 @@ export function Pricing() {
                     </small>
                   </div>
                 )}
+                {t.feeNote && !(t.id === "solo" && foundingOpen) && <p className="price-fee">{t.feeNote}</p>}
                 <ul className="price-perks">
                   {[t.seats, ...t.perks].map((p) => (
                     <li key={p}>
@@ -268,7 +268,7 @@ export function Pricing() {
             <details name="pricing-offers">
               <summary>Yearly rates, the Season Pass and other ways to pay</summary>
               <div className="price-offers">
-            {/* While founding spots are left, $9 a month for life is the Head Coach deal, so the $99 yearly plan (about $8 a month) waits until they're gone (Wes 2026-12-06: "Hide yearly for now"). */}
+            {/* While founding spots are left, $9 a month for life is the Head Coach deal, so the yearly plan (under $9 a month) waits until they're gone (Wes 2026-12-06: "Hide yearly for now"). */}
             {OFFERS.filter((o) => (o.id === "founding" ? foundingOpen : o.id === "yearly" ? !foundingOpen : true)).map((o) => (
               <article className={`price-offer${o.highlight ? " is-highlight" : ""}`} key={o.id}>
                 <h3>{o.name}</h3>
@@ -279,6 +279,7 @@ export function Pricing() {
                     {plusTax(o.price)}
                   </small>
                 </div>
+                {o.feeNote && <p className="price-fee">{o.feeNote}</p>}
                 <p>{o.blurb}</p>
                 {billing && account && OFFER_KEY[o.id] && (
                   <button type="button" className="btn btn-ghost" onClick={() => pay(OFFER_KEY[o.id])}>
