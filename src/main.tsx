@@ -4,7 +4,6 @@ import { createBrowserRouter, RouterProvider, useNavigate } from "react-router-d
 import { AuthProvider, FIRST_PLAY } from "./lib/auth";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { startAnalytics } from "./lib/heycatch";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/global.css";
@@ -31,10 +30,6 @@ function Auth({ children }: { children: React.ReactNode }) {
 }
 
 if (!handingOff) {
-  // HeyCatch product analytics: its file starts loading now, beside the app, so it is not part of the first
-  // download (lib/heycatch.ts has the details and the key).
-  void startAnalytics();
-
   // A data router (one catch-all route; App keeps its own <Routes>) so the Designer can ask before a coach leaves unsaved work.
   const router = createBrowserRouter([
     {
