@@ -21,6 +21,7 @@ stripe.installStripeFake();
 const { migrate, client } = await import("./fake-db.ts");
 const { signInAs } = await import("./fake-identity.ts");
 const { default: api } = await import("../../netlify/functions/api.ts");
+const plan = await import("../../src/lib/plan.ts");
 
 type Coach = { id: string; email: string };
 
@@ -201,6 +202,79 @@ describe("Checkout", () => {
     assert.equal(p.customer_email, undefined);
     assert.equal(p.customer_creation, undefined);
     assert.equal(p.customer_update.address, "auto");
+  });
+});
+
+describe("The service fee", () => {
+  type Line = { price?: string; quantity: string; price_data?: { unit_amount: string; currency: string; tax_behavior: string; recurring?: { interval: string }; product_data: { name: string; tax_code: string } } };
+  const lines = () => Object.values(stripe.lastSession()!.params.line_items as Record<string, Line>);
+
+  test("is its own line at Checkout on every offer but founding, renewing with the plan it sits beside", async () => {
+    await client.query("delete from founding_seats");
+    const want: Record<string, [string, string | undefined]> = {
+      solo_month: ["90", "month"],
+      solo_year: ["525", "year"],
+      season: ["175", undefined],
+      crew_month: ["175", "month"],
+      crew_year: ["1275", "year"],
+      program_month: ["425", "month"],
+      program_year: ["3525", "year"],
+    };
+    for (const [offer, [cents, interval]] of Object.entries(want)) {
+      await checkout(await newCoach(), offer);
+      const [planLine, fee, ...rest] = lines();
+      assert.equal(rest.length, 0, offer);
+      assert.equal(planLine.price, stripe.PRICES[offer as keyof typeof stripe.PRICES], offer);
+      assert.equal(fee.price_data!.unit_amount, cents, offer);
+      assert.equal(fee.price_data!.recurring?.interval, interval, offer);
+      assert.equal(fee.price_data!.tax_behavior, "exclusive");
+      assert.equal(fee.price_data!.product_data.name, "Service fee");
+      assert.equal(fee.price_data!.product_data.tax_code, "txcd_10103000");
+    }
+    await checkout(await newCoach(), "founding");
+    assert.deepEqual(lines().map((l) => l.price), [stripe.PRICES.founding], "$9 a month for life has no fee");
+  });
+
+  test("what Checkout charges before tax is the price the site shows", async () => {
+    const shown: Record<string, string> = {
+      solo_month: plan.TIERS.solo.price,
+      crew_month: plan.TIERS.crew.price,
+      program_month: plan.TIERS.program.price,
+      ...Object.fromEntries(plan.OFFERS.map((o) => [{ season: "season", yearly: "solo_year", "staff-yearly": "crew_year", "program-yearly": "program_year", founding: "founding" }[o.id]!, o.price])),
+    };
+    assert.equal(Object.keys(shown).length, 8);
+    for (const [offer, price] of Object.entries(shown)) {
+      const cents = plan.LIST_CENTS[offer as keyof typeof plan.LIST_CENTS] + plan.serviceFeeCents(offer as keyof typeof plan.LIST_CENTS);
+      assert.equal(Math.round(Number(price.slice(1)) * 100), cents, offer);
+    }
+    assert.equal(plan.TIERS.solo.feeNote, "$12 plus a $0.90 service fee");
+    assert.equal(plan.OFFERS.find((o) => o.id === "founding")!.feeNote, undefined);
+  });
+
+  test("a subscription with the fee on it opens its plan whichever line Stripe lists first, renews it, and can be paused", async () => {
+    for (const [offer, opens] of [["solo_month", "solo"], ["crew_month", "crew"]] as const) {
+      const coach = await newCoach();
+      await checkout(coach, offer);
+      const paid = stripe.payCheckout(stripe.lastSession()!.id);
+      assert.equal(paid.subscription!.items.data.length, 2);
+      assert.notEqual(paid.subscription!.items.data[0].price.id, stripe.PRICES[offer], "the fee is listed first here");
+      assert.equal((await webhook(stripe.signedEvent("checkout.session.completed", paid.session))).status, 200);
+      assert.equal((await me(coach)).plan, opens, offer);
+      assert.equal((await webhook(stripe.signedEvent("customer.subscription.updated", paid.subscription!))).status, 200);
+      assert.equal((await me(coach)).plan, opens, offer);
+      as(coach);
+      assert.equal((await call("POST", "billing/pause", { months: 1 })).status, 200);
+    }
+  });
+
+  test("covers Stripe's whole cut on every price, a Tennessee sale included", () => {
+    // Card 2.9% + 30c and Tax 0.5% on the total with tax; Billing 0.7% on subscriptions. 9.75% is Tennessee's top combined rate.
+    for (const [offer, list] of Object.entries(plan.LIST_CENTS)) {
+      if (offer === "founding") continue;
+      const charged = list + plan.serviceFeeCents(offer as keyof typeof plan.LIST_CENTS);
+      const stripeTakes = charged * 1.0975 * (0.029 + 0.005 + (offer === "season" ? 0 : 0.007)) + 30;
+      assert.ok(charged - stripeTakes >= list, `${offer} keeps ${((charged - stripeTakes) / 100).toFixed(2)}`);
+    }
   });
 });
 

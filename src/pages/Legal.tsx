@@ -12,7 +12,7 @@ import "../styles/legal.css";
  * players-and-kids section, which covers minors' roster data) before relying on them.
  */
 
-const UPDATED = "December 27, 2026";
+const UPDATED = "January 2, 2027";
 /** The company behind GridIronVault, exactly as filed with the Tennessee Secretary of State. */
 const COMPANY = "Vaultline Sports LLC";
 
@@ -111,16 +111,6 @@ export function Privacy() {
           browser sends Do Not Track or Global Privacy Control, nothing is sent.
         </li>
         <li>
-          <b>Product analytics:</b> to see which screens and buttons help coaches and which get in the way, we use HeyCatch.
-          It records the pages you open and the buttons and links you press, the page address (without anything after a #
-          and with a team or family link's code hidden), the site or campaign link you came from, your browser, device and
-          screen, and your IP address, which it turns into a rough location (country and city). It keeps a random code in a
-          cookie and in local storage in your browser to tell visits apart, and once you sign in it adds your account's
-          internal id, never your name or email. Buttons you press on screens that list people (a roster, a Front Office,
-          assignments, a team link, a family sign-up, your account) are not recorded. This is separate from the visit count
-          above. If your browser sends Do Not Track or Global Privacy Control, nothing is sent and nothing is stored.
-        </li>
-        <li>
           <b>Sign-up record:</b> when you delete your account we keep your email, sign-up date and a one-way fingerprint of
           your email (not your plays), so one person can't open an endless run of free trials. If your account had a mobile
           number from before November 22, 2026, we also keep a one-way fingerprint of it, not the number, so we can spot one
@@ -185,9 +175,6 @@ export function Privacy() {
         <li>
           <b>Resend</b> delivers the emails GridIronVault sends itself: the new-account notice to our team, the thank-you
           email and the trial reminders to you and, when a team's coaches use it, team announcements to families.
-        </li>
-        <li>
-          <b>HeyCatch</b> measures how coaches use the site (the product analytics item above).
         </li>
         <li>
           <b>Twilio</b> sends team texts.
@@ -340,7 +327,18 @@ export function Terms() {
       <ul>
         <li>
           Sideline is free. Paid plans show their price and terms before you pay. Stripe handles payment, so card numbers
-          never touch GridIronVault. Where sales tax applies, it is added at Checkout and shown before you pay.
+          never touch GridIronVault.
+        </li>
+        <li>
+          Every price we show for a paid plan includes a service fee of 5% plus 30 cents, which helps cover the cost of taking
+          payments. Checkout lists it on its own line, it is the same however you pay, and it renews with the plan. It is not a
+          tax. The founding rate has no service fee.
+        </li>
+        <li>Prices do not include sales tax. Where sales tax applies, it is added at Checkout and shown before you pay.</li>
+        <li>
+          Prices and the service fee can change for new purchases. If you already pay for a plan, what you pay stays the same
+          unless we email you at least 30 days before it changes. The founding rate stays $9 a month, plus any sales tax, for as
+          long as the subscription stays active. If you cancel and come back later, current prices apply.
         </li>
         <li>
           Monthly and yearly plans renew until you cancel. Cancel any time from Your account; you keep the plan until the

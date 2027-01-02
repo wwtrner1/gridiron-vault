@@ -10,14 +10,14 @@ import { OFFERS, PUBLIC_TIERS } from "./plan.ts";
 import type { Tier } from "./plan.ts";
 import { PRICING_FAQ } from "./pricingFaq.ts";
 
-/** "$12" → "12". Prices in plan.ts are display strings in US dollars. */
+/** "$12.90" → "12.90". Prices in plan.ts are display strings in US dollars. */
 const amount = (price: string): string => price.replace(/[^0-9.]/g, "");
 
 /**
  * The offers in the markup are the ones every visitor sees on /pricing. Two are left out on purpose because the page
  * shows them only some of the time, and markup has to match what is on the page:
  *  - `founding` ($9 a month for life): only while founding spots are left (the count comes from the server).
- *  - `yearly` (Head Coach, $99 a year): hidden while founding spots are left.
+ *  - `yearly` (Head Coach by the year): hidden while founding spots are left.
  * If either is ever always on the page, add its id here.
  */
 export const MARKED_UP_OFFERS = ["season", "staff-yearly", "program-yearly"] as const;
@@ -31,7 +31,7 @@ function offer(name: string, description: string, price: string, cadence: Cadenc
     "@type": "UnitPriceSpecification",
     price,
     priceCurrency: "USD",
-    // Checkout adds sales tax where it applies (plan.ts: plusTax), so the prices here are before tax.
+    // Checkout adds sales tax where it applies (plan.ts: plusTax), so the prices here are before tax. They include the service fee.
     valueAddedTaxIncluded: false,
   };
   if (cadence === "month" || cadence === "year") {

@@ -8,14 +8,19 @@
  *   STRIPE_SECRET_KEY=sk_live_... npm run stripe:setup -- --live  # live mode, only with --live
  *   STRIPE_SECRET_KEY=sk_test_... npm run stripe:setup -- --check # change nothing, report what is missing
  *
+ *   ... npm run stripe:setup -- --fix-tax-code   # put TAX_CODE on products that carry another code
+ *
  * A restricted key works if it can write Products, Prices, Webhook Endpoints and Customer portal.
  */
 import Stripe from "stripe";
 import type { OfferKey } from "../netlify/billing/stripe.js";
+import { TAX_CODE } from "../netlify/billing/taxCode.js";
+import { LIST_CENTS } from "../src/lib/plan.js";
 
 const key = process.env.STRIPE_SECRET_KEY ?? "";
 const live = process.argv.includes("--live");
 const check = process.argv.includes("--check");
+const fixTaxCode = process.argv.includes("--fix-tax-code");
 if (!key) throw new Error("Set STRIPE_SECRET_KEY first.");
 if (key.startsWith("sk_live_") && !live) throw new Error("That is a live key. Add --live if you mean it.");
 if (live && !key.includes("_live_")) throw new Error("--live needs a live key.");
@@ -34,23 +39,23 @@ const EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = [
   "charge.dispute.created",
 ];
 
-/** What we sell. Amounts are in cents; `product` groups a monthly and yearly price under one product. */
+/** What we sell. Amounts are in cents, before the service fee (Checkout adds that line itself); `product` groups a monthly and yearly price under one product. */
 const CATALOG: Record<OfferKey, { product: string; cents: number; every?: "month" | "year" }> = {
-  solo_month: { product: "Head Coach", cents: 1200, every: "month" },
-  solo_year: { product: "Head Coach", cents: 9900, every: "year" },
-  season: { product: "Head Coach Season Pass", cents: 2900 },
-  crew_month: { product: "Staff", cents: 2900, every: "month" },
-  crew_year: { product: "Staff", cents: 24900, every: "year" },
-  program_month: { product: "Program", cents: 7900, every: "month" },
-  program_year: { product: "Program", cents: 69900, every: "year" },
-  founding: { product: "Founding Head Coach", cents: 900, every: "month" },
+  solo_month: { product: "Head Coach", cents: LIST_CENTS.solo_month, every: "month" },
+  solo_year: { product: "Head Coach", cents: LIST_CENTS.solo_year, every: "year" },
+  season: { product: "Head Coach Season Pass", cents: LIST_CENTS.season },
+  crew_month: { product: "Staff", cents: LIST_CENTS.crew_month, every: "month" },
+  crew_year: { product: "Staff", cents: LIST_CENTS.crew_year, every: "year" },
+  program_month: { product: "Program", cents: LIST_CENTS.program_month, every: "month" },
+  program_year: { product: "Program", cents: LIST_CENTS.program_year, every: "year" },
+  founding: { product: "Founding Head Coach", cents: LIST_CENTS.founding, every: "month" },
 };
 
 async function productId(name: string): Promise<string | null> {
   const found = await stripe.products.search({ query: `active:'true' AND name:'${name}'`, limit: 1 });
   if (found.data[0]) return found.data[0].id;
   if (check) return null;
-  return (await stripe.products.create({ name, metadata: { app: "gridironvault" } })).id;
+  return (await stripe.products.create({ name, tax_code: TAX_CODE, metadata: { app: "gridironvault" } })).id;
 }
 
 const OFFER_KEYS = Object.keys(CATALOG) as OfferKey[];
@@ -73,6 +78,17 @@ for (const k of OFFER_KEYS) {
   const price = await stripe.prices.create({ product, currency: "usd", unit_amount: c.cents, tax_behavior: "exclusive", lookup_key, ...(c.every ? { recurring: { interval: c.every } } : {}) });
   ids[k] = price.id;
   console.log(`created ${k} ${price.id}`);
+}
+
+// Product search lags a new product by up to a minute, so one made in this run may not be listed here; it already has the code.
+for (const name of new Set(Object.values(CATALOG).map((c) => c.product))) {
+  const p = (await stripe.products.search({ query: `active:'true' AND name:'${name}'`, limit: 1 })).data[0];
+  const code = typeof p?.tax_code === "string" ? p.tax_code : p?.tax_code?.id;
+  if (!p || code === TAX_CODE) continue;
+  if (fixTaxCode && !check) {
+    await stripe.products.update(p.id, { tax_code: TAX_CODE });
+    console.log(`tax code on ${name}: ${code ?? "none"} -> ${TAX_CODE}`);
+  } else console.warn(`! ${name} has tax code ${code ?? "none"}, not ${TAX_CODE}. Rerun with --fix-tax-code to change it.`);
 }
 
 const hooks = await stripe.webhookEndpoints.list({ limit: 100 });

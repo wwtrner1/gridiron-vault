@@ -210,6 +210,8 @@
 .home-plan-price { display: flex; align-items: baseline; gap: 6px; }
 .home-plan-price b { font-family: var(--display); font-size: 46px; font-weight: 700; line-height: 1; }
 .home-plan-price small { font-size: 13px; color: var(--muted); }
+/* What a price is made of: the plan, then the service fee already in it. */
+.price-fee { margin: 0; font-size: 13px; color: var(--muted); }
 .home-plan-cta { margin-top: auto; }
 
 /* ---- Closing band ---- */

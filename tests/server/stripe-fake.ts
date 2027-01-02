@@ -56,6 +56,8 @@ const missing = (what: string) => json({ error: { type: "invalid_request_error",
 
 const intervalOf = (price: string) => (/_year$/.test(price) ? "year" : "month");
 const priceObj = (id: string) => ({ id, object: "price", recurring: id === PRICES.season ? null : { interval: intervalOf(id) } });
+/** A line bought at Checkout: a price of ours, or one made on the spot (`price_data`), which Stripe gives an id of its own. */
+const boughtPrice = (l: Obj) => (l.price ? priceObj(l.price) : { id: nextId("price"), object: "price", recurring: l.price_data.recurring ?? null, unit_amount: Number(l.price_data.unit_amount) });
 
 function answer(method: string, path: string, body: Obj, query: Obj): Response {
   const [, , resource, id, action] = path.split("/"); // "", "v1", resource, id, action
@@ -137,7 +139,6 @@ export const lastSession = () => [...sessions.values()].at(-1);
 export function payCheckout(sessionId: string, opts: { paid?: boolean } = {}) {
   const s = sessions.get(sessionId);
   if (!s) throw new Error(`no session ${sessionId}`);
-  const price = s.line_items?.["0"]?.price as string;
   let customer = s.customer as string | null;
   if (!customer) {
     customer = nextId("cus");
@@ -159,7 +160,11 @@ export function payCheckout(sessionId: string, opts: { paid?: boolean } = {}) {
       canceled_at: null,
       pause_collection: null,
       metadata: s.params.subscription_data?.metadata ?? {},
-      items: { object: "list", data: [{ id: nextId("si"), object: "subscription_item", price: priceObj(price) }] },
+      items: {
+        object: "list",
+        // Every line bought, last first: Stripe promises no order, so the billing code must not count on the plan being line one.
+        data: Object.values(s.line_items as Obj).reverse().map((l) => ({ id: nextId("si"), object: "subscription_item", price: boughtPrice(l) })),
+      },
       current_period_end: now() + 30 * 86400,
     };
     subscriptions.set(subscription.id, subscription);

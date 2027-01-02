@@ -30,12 +30,12 @@ test("home page: the WebApplication offers are every plan and always-on way to p
   const prices = webApp.offers.map((o: { name: string; price: string }) => [o.name, o.price]);
   assert.deepEqual(prices, [
     ["Sideline", "0"],
-    ["Head Coach", "12"],
-    ["Staff", "29"],
-    ["Program", "79"],
-    ["Season Pass", "29"],
-    ["Staff yearly", "249"],
-    ["Program yearly", "699"],
+    ["Head Coach", "12.90"],
+    ["Staff", "30.75"],
+    ["Program", "83.25"],
+    ["Season Pass", "30.75"],
+    ["Staff yearly", "261.75"],
+    ["Program yearly", "734.25"],
   ]);
 });
 
@@ -43,7 +43,7 @@ test("offers: dollars, before tax, pointing at the page that shows them", () => 
   for (const o of webAppOffers() as Array<Record<string, any>>) {
     assert.equal(o.priceCurrency, "USD");
     assert.equal(o.url, "https://gridiron-vault.com/pricing");
-    assert.match(o.price, /^\d+$/);
+    assert.match(o.price, /^\d+(\.\d\d)?$/);
     assert.equal(o.priceSpecification.price, o.price);
     assert.equal(o.priceSpecification.valueAddedTaxIncluded, false);
   }

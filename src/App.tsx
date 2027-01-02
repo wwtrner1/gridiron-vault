@@ -13,7 +13,6 @@ import { BandSetupSync } from "./lib/bandSetups";
 import { TermSync } from "./lib/terms";
 import { SheetSync } from "./lib/sheetSync";
 import { AccountWatch } from "./components/AccountWatch";
-import { AnalyticsIdentity } from "./components/AnalyticsIdentity";
 import { NewPassword } from "./components/NewPassword";
 import { Landing } from "./pages/Landing";
 import { NotFound } from "./pages/NotFound";
@@ -235,7 +234,6 @@ export function App() {
       <TermSync />
       <SheetSync />
       <AccountWatch />
-      <AnalyticsIdentity />
       <NewPassword />
       {/* One screen failing shows a way back instead of a blank page; Griddy and the rest stay up. */}
       <ErrorBoundary resetKey={pathname}>

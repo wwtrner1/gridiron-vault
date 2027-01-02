@@ -5,7 +5,10 @@
   # scripts, CI and agent config, Markdown. A production deploy costs 15
   # credits; a skipped build costs none. Exit 0 = skip, exit 1 = build. With no
   # earlier build to compare against, git diff fails and the build runs.
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)docs' ':(exclude)tests' ':(exclude)scripts' ':(exclude).github' ':(exclude).claude' ':(exclude)*.md' ':(exclude)playwright.config.ts'"
+  # On production the push is compared with the commit before it on main, not
+  # with the last build: that is usually the pull request's own preview, which
+  # holds the same files, so the merge was skipped and never went live.
+  ignore = "FROM=$CACHED_COMMIT_REF; if [ \"$CONTEXT\" = production ]; then FROM=$COMMIT_REF^; fi; git diff --quiet $FROM $COMMIT_REF -- . ':(exclude)docs' ':(exclude)tests' ':(exclude)scripts' ':(exclude).github' ':(exclude).claude' ':(exclude)*.md' ':(exclude)playwright.config.ts'"
 
 [build.environment]
   # The Next.js Runtime (@netlify/plugin-nextjs) is installed on this site at
@@ -115,4 +118,4 @@
     X-Frame-Options = "SAMEORIGIN"
         Strict-Transport-Security = "max-age=31536000; includeSubDomains"
     Permissions-Policy = "camera=(), microphone=(self), geolocation=(), payment=()"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://www.hudl.com; connect-src 'self' https://in.heycatch.ai; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://www.hudl.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
